@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
   } = useForm<LoginValues>({
     resolver: zodResolver(adminLoginSchema),
     defaultValues: {
-      email: 'admini@examthala.in',
+      email: 'admini@examthala.example',
       password: 'demo-password',
     },
   });
@@ -135,7 +135,7 @@ export default function AdminLoginPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setValue('email', 'admini@examthala.in');
+                  setValue('email', 'admini@examthala.example');
                   setValue('password', 'demo-password');
                   setAuthError(null);
                 }}

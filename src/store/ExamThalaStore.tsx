@@ -134,6 +134,31 @@ function getActiveVersion(test: MockTest): TestVersion | undefined {
   );
 }
 
+function getPublishedVersion(test: MockTest): TestVersion | undefined {
+  return (
+    test.versions.find(
+      (v) => v.id === test.activeVersionId && v.editorialStatus === 'published'
+    ) || test.versions.find((v) => v.editorialStatus === 'published')
+  );
+}
+
+function ensureUniqueSlug(
+  candidate: string,
+  items: Array<{ id: string; slug: string }>,
+  excludeId?: string
+): string {
+  const base = slugify(candidate) || `item-${Date.now().toString(36)}`;
+  const used = new Set(
+    items.filter((item) => item.id !== excludeId).map((item) => item.slug.toLowerCase())
+  );
+  if (!used.has(base.toLowerCase())) return base;
+  let counter = 2;
+  while (used.has(`${base}-${counter}`.toLowerCase())) {
+    counter += 1;
+  }
+  return `${base}-${counter}`;
+}
+
 const INITIAL_STATE: ExamThalaState = {
   categories: INITIAL_CATEGORIES,
   recruitingBodies: INITIAL_RECRUITING_BODIES,
@@ -184,6 +209,7 @@ interface ExamThalaStoreValue {
     getPublishedCurrentAffairsBySlug: (slug: string) => CurrentAffairsArticle | undefined;
     getPublishedMockTests: () => MockTest[];
     getPublishedMockTestBySlug: (slug: string) => MockTest | undefined;
+    getPublishedMockTestVersion: (test: MockTest) => TestVersion | undefined;
     getPublicQuestionCount: (test: MockTest) => number;
     getAdPlacement: (id: AdPlacementId) => AdvertisementPlacement | undefined;
     searchAll: (query: string) => PublicSearchResults;
@@ -361,10 +387,13 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
       entityTitle: string,
       summary: string
     ): AuditEntry[] => {
+      const resolvedRole =
+        prev.adminRoles.find((r) => r.id === demoSession.user.roleId)?.name ||
+        'Administrator';
       const entry: AuditEntry = {
         id: createId('aud'),
         actorName: demoSession.user.displayName,
-        actorRole: 'Super Admin',
+        actorRole: resolvedRole,
         action,
         entityType,
         entityTitle,
@@ -373,7 +402,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
       };
       return [entry, ...prev.auditLogs].slice(0, 120);
     },
-    [demoSession.user.displayName]
+    [demoSession.user.displayName, demoSession.user.roleId]
   );
 
   const loginDemoAdmin = useCallback((email: string) => {
@@ -458,8 +487,8 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
     const getPublishedMockTests = () =>
       state.mockTests.filter((m) => {
         if (m.editorialStatus !== 'published') return false;
-        const ver = getActiveVersion(m);
-        if (!ver || ver.editorialStatus !== 'published') return false;
+        const ver = getPublishedVersion(m);
+        if (!ver) return false;
         const validation = validateMockTestForPublication(
           m,
           ver,
@@ -472,8 +501,11 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
     const getPublishedMockTestBySlug = (slug: string) =>
       getPublishedMockTests().find((m) => m.slug === slug);
 
+    const getPublishedMockTestVersion = (test: MockTest) =>
+      getPublishedVersion(test);
+
     const getPublicQuestionCount = (test: MockTest) => {
-      const ver = getActiveVersion(test);
+      const ver = getPublishedVersion(test) || getActiveVersion(test);
       if (!ver) return 0;
       return ver.sections.reduce((acc, s) => acc + s.questionIds.length, 0);
     };
@@ -539,7 +571,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
     ) => {
       const test = getPublishedMockTestBySlug(mockTestSlug);
       if (!test) return null;
-      const version = getActiveVersion(test);
+      const version = getPublishedVersion(test);
       if (!version) return null;
 
       const resolvedMode: 'timed' | 'untimed' =
@@ -729,6 +761,21 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         if (prev.results[attemptId]) return prev;
         return {
           ...prev,
+          mockTests: prev.mockTests.map((m) => {
+            if (m.id !== test.id) return m;
+            return {
+              ...m,
+              versions: m.versions.map((v) =>
+                v.id === version.id
+                  ? {
+                      ...v,
+                      attemptCount: v.attemptCount + 1,
+                      isLockedByAttempts: true,
+                    }
+                  : v
+              ),
+            };
+          }),
           attempts: {
             ...prev.attempts,
             [attemptId]: completedAttempt,
@@ -821,6 +868,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
       getPublishedCurrentAffairsBySlug,
       getPublishedMockTests,
       getPublishedMockTestBySlug,
+      getPublishedMockTestVersion,
       getPublicQuestionCount,
       getAdPlacement,
       searchAll,
@@ -846,7 +894,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: Category = {
           ...input,
           id: input.id || createId('cat'),
-          slug: input.slug || slugify(input.name),
+          slug: ensureUniqueSlug(input.slug || input.name, prev.categories, input.id),
           updatedAt: nowIso(),
         };
         const categories = isEdit
@@ -895,7 +943,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: RecruitingBody = {
           ...input,
           id: input.id || createId('rb'),
-          slug: input.slug || slugify(input.acronym),
+          slug: ensureUniqueSlug(input.slug || input.acronym, prev.recruitingBodies, input.id),
           updatedAt: nowIso(),
         };
         const recruitingBodies = isEdit
@@ -944,7 +992,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: Examination = {
           ...input,
           id: input.id || createId('exam'),
-          slug: input.slug || slugify(input.title),
+          slug: ensureUniqueSlug(input.slug || input.title, prev.examinations, input.id),
           updatedAt: nowIso(),
         };
         const examinations = isEdit
@@ -1023,7 +1071,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: Notification = {
           ...input,
           id: input.id || createId('notif'),
-          slug: input.slug || slugify(input.title),
+          slug: ensureUniqueSlug(input.slug || input.title, prev.notifications, input.id),
           updatedAt: nowIso(),
         };
         const notifications = isEdit
@@ -1074,7 +1122,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: Syllabus = {
           ...input,
           id: input.id || createId('syl'),
-          slug: input.slug || slugify(input.title),
+          slug: ensureUniqueSlug(input.slug || input.title, prev.syllabi, input.id),
           updatedAt: nowIso(),
         };
         const syllabi = isEdit
@@ -1131,7 +1179,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: StudyResource = {
           ...input,
           id: input.id || createId('res'),
-          slug: input.slug || slugify(input.title),
+          slug: ensureUniqueSlug(input.slug || input.title, prev.studyResources, input.id),
           updatedAt: nowIso(),
         };
         const studyResources = isEdit
@@ -1182,7 +1230,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: PreparationRoadmap = {
           ...input,
           id: input.id || createId('rm'),
-          slug: input.slug || slugify(input.title),
+          slug: ensureUniqueSlug(input.slug || input.title, prev.roadmaps, input.id),
           updatedAt: nowIso(),
         };
         const roadmaps = isEdit
@@ -1211,7 +1259,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: PreparationStrategy = {
           ...input,
           id: input.id || createId('strat'),
-          slug: input.slug || slugify(input.title),
+          slug: ensureUniqueSlug(input.slug || input.title, prev.strategies, input.id),
           updatedAt: nowIso(),
         };
         const strategies = isEdit
@@ -1276,7 +1324,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         const record: CurrentAffairsArticle = {
           ...input,
           id: input.id || createId('ca'),
-          slug: input.slug || slugify(input.title),
+          slug: ensureUniqueSlug(input.slug || input.title, prev.currentAffairs, input.id),
           updatedAt: nowIso(),
         };
         const currentAffairs = isEdit
@@ -1436,14 +1484,14 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
               id: createId('ext'),
               sourcePageNumber: 1,
               questionNumberInPaper: 1,
-              textEn: `Simulated extraction from ${input.fileName}: Which constitutional amendment reduced the voting age from 21 to 18 years in India?`,
+              textEn: `Simulated extraction from ${input.fileName}: Which Constitutional Amendment Act granted constitutional status to Panchayati Raj institutions in India?`,
               textTa:
-                'இந்தியாவில் வாக்களிக்கும் வயதை 21லிருந்து 18 ஆக குறைத்த அரசியலமைப்புத் திருத்தம் எது?',
+                'இந்தியாவில் பஞ்சாயத்து ராஜ் அமைப்புகளுக்கு அரசியலமைப்பு அங்கீகாரம் வழங்கிய திருத்தச் சட்டம் எது?',
               options: [
                 { id: createId('opt'), label: 'A', textEn: '42nd Amendment Act', textTa: '42வது திருத்தச் சட்டம்' },
-                { id: createId('opt'), label: 'B', textEn: '44th Amendment Act', textTa: '44வது திருத்தச் சட்டம்' },
-                { id: createId('opt'), label: 'C', textEn: '61st Amendment Act', textTa: '61வது திருத்தச் சட்டம்' },
-                { id: createId('opt'), label: 'D', textEn: '73rd Amendment Act', textTa: '73வது திருத்தச் சட்டம்' },
+                { id: createId('opt'), label: 'B', textEn: '61st Amendment Act', textTa: '61வது திருத்தச் சட்டம்' },
+                { id: createId('opt'), label: 'C', textEn: '73rd Amendment Act', textTa: '73வது திருத்தச் சட்டம்' },
+                { id: createId('opt'), label: 'D', textEn: '86th Amendment Act', textTa: '86வது திருத்தச் சட்டம்' },
               ],
               correctOptionId: null, // Mandatory manual selection — never auto-assigned
               subject: input.subject || 'Indian Polity',
@@ -1625,12 +1673,27 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
       const job = state.pdfImportJobs.find((j) => j.id === jobId);
       if (!job) return { importedCount: 0, skippedCount: 0, importedIds: [] as string[] };
 
+      if (job.status === 'completed') {
+        toast.info('All verified questions from this PDF job are already in the Question Bank.');
+        return { importedCount: 0, skippedCount: 0, importedIds: [] as string[] };
+      }
+
       const verifiedItems = job.extractedQuestions.filter(
         (eq) => eq.correctOptionId !== null && eq.verificationStatus === 'verified'
       );
       const skippedCount = job.extractedQuestions.length - verifiedItems.length;
 
-      const newQuestions: Question[] = verifiedItems.map((eq) => ({
+      const existingKeys = new Set(
+        state.questions
+          .filter((q) => q.pdfImportJobId === job.id)
+          .map((q) => q.textEn.trim().toLowerCase())
+      );
+
+      const freshVerifiedItems = verifiedItems.filter(
+        (eq) => !existingKeys.has(eq.textEn.trim().toLowerCase())
+      );
+
+      const newQuestions: Question[] = freshVerifiedItems.map((eq) => ({
         id: createId('q'),
         examinationId: job.examinationId,
         subject: eq.subject,
@@ -1658,7 +1721,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
 
       setState((prev) => ({
         ...prev,
-        questions: [...newQuestions, ...prev.questions],
+        questions: newQuestions.length > 0 ? [...newQuestions, ...prev.questions] : prev.questions,
         pdfImportJobs: prev.pdfImportJobs.map((j) =>
           j.id === jobId
             ? {
@@ -1667,17 +1730,22 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
               }
             : j
         ),
-        auditLogs: appendAudit(
-          prev,
-          'Imported Verified PDF Questions',
-          'PdfImportJob',
-          job.fileName,
-          `Added ${newQuestions.length} manually verified question(s) to Question Bank; ${skippedCount} pending verification.`
-        ),
+        auditLogs:
+          newQuestions.length > 0
+            ? appendAudit(
+                prev,
+                'Imported Verified PDF Questions',
+                'PdfImportJob',
+                job.fileName,
+                `Added ${newQuestions.length} manually verified question(s) to Question Bank; ${skippedCount} pending verification.`
+              )
+            : prev.auditLogs,
       }));
 
       if (newQuestions.length > 0) {
         toast.success(`Added ${newQuestions.length} verified question(s) to Question Bank.`);
+      } else if (verifiedItems.length > 0) {
+        toast.info('Verified questions from this job were already imported.');
       } else {
         toast.warning('Assign a correct answer and clear warnings before importing.');
       }
@@ -1726,7 +1794,10 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
         if (activeVer?.isLockedByAttempts) {
           return {
             ok: false,
-            error: `Version ${activeVer.versionNumber} has ${activeVer.attemptCount} recorded attempt(s) and is locked. Create a new revision instead.`,
+            error:
+              activeVer.attemptCount > 0
+                ? `Version ${activeVer.versionNumber} has ${activeVer.attemptCount} recorded attempt(s) and is locked. Create a new revision instead.`
+                : `Version ${activeVer.versionNumber} is locked to preserve published revision integrity. Create a new revision instead.`,
           };
         }
 
@@ -1747,7 +1818,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
           ...existing,
           title: input.title,
           tamilTitle: input.tamilTitle ?? existing.tamilTitle,
-          slug: input.slug,
+          slug: ensureUniqueSlug(input.slug || input.title, state.mockTests, existing.id),
           description: input.description,
           examinationId: input.examinationId,
           subject: input.subject,
@@ -1838,7 +1909,7 @@ export function ExamThalaStoreProvider({ children }: { children: React.ReactNode
       };
       let createdTest: MockTest = {
         id: testId,
-        slug: input.slug || slugify(input.title),
+        slug: ensureUniqueSlug(input.slug || input.title, state.mockTests),
         title: input.title,
         tamilTitle: input.tamilTitle ?? null,
         description: input.description,

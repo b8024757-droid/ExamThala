@@ -339,8 +339,15 @@ export default function MockTestManagementPage() {
                       )}
                       {activeVer.versionNumber}
                       {activeVer.isLockedByAttempts
-                        ? ` Protected (${activeVer.attemptCount} attempts)`
-                        : ' Editable'}
+                        ? activeVer.attemptCount > 0
+                          ? ` Protected (${activeVer.attemptCount} ${
+                              activeVer.attemptCount === 1 ? 'attempt' : 'attempts'
+                            })`
+                          : ' Protected (locked)'
+                        : activeVer.editorialStatus === 'draft' &&
+                            mt.editorialStatus === 'published'
+                          ? ' Draft revision'
+                          : ' Editable'}
                     </span>
                   )}
                 </div>
@@ -386,7 +393,8 @@ export default function MockTestManagementPage() {
                     </Button>
                   )}
 
-                  {mt.editorialStatus !== 'published' && (
+                  {(mt.editorialStatus !== 'published' ||
+                    (activeVer && activeVer.editorialStatus !== 'published')) && (
                     <Button
                       size="sm"
                       onClick={() => adminAdapter.publishMockTestVersion(mt.id)}

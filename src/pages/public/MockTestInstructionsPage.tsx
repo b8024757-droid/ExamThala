@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -31,9 +31,7 @@ export default function MockTestInstructionsPage() {
     description: test?.description,
   });
 
-  const version = test
-    ? test.versions.find((v) => v.id === test.activeVersionId) || test.versions[0]
-    : undefined;
+  const version = test ? publicAdapter.getPublishedMockTestVersion(test) : undefined;
 
   const [mode, setMode] = useState<'timed' | 'untimed'>(
     version?.timedModeSupported ? 'timed' : 'untimed'
@@ -42,6 +40,12 @@ export default function MockTestInstructionsPage() {
     test?.language || 'bilingual'
   );
   const [acknowledged, setAcknowledged] = useState(false);
+
+  useEffect(() => {
+    setMode(version?.timedModeSupported ? 'timed' : 'untimed');
+    setLanguage(test?.language || 'bilingual');
+    setAcknowledged(false);
+  }, [slug, version?.id, version?.timedModeSupported, test?.language]);
 
   if (!test || !version) {
     return (

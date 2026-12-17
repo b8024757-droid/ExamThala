@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { PUBLIC_ROUTES } from '@/routes/routeRegistry';
 
 interface PageSeoOptions {
   pageId?: string;
@@ -40,6 +41,10 @@ export function usePageSeo(options: PageSeoOptions = {}) {
     const isAttemptOrResult =
       /^\/mock-tests\/[^/]+\/(attempt|results)/.test(pathname);
 
+    const routeMeta = options.pageId
+      ? PUBLIC_ROUTES.find((r) => r.id === options.pageId)
+      : PUBLIC_ROUTES.find((r) => r.path === pathname);
+
     const seoRecord = options.pageId
       ? state.seoMetadata.find((item) => item.pageId === options.pageId)
       : state.seoMetadata.find((item) => item.canonicalPath === pathname);
@@ -48,7 +53,7 @@ export function usePageSeo(options: PageSeoOptions = {}) {
     const resolvedTitle =
       options.title ||
       seoRecord?.metaTitle ||
-      `${siteName} — Competitive Exam Preparation`;
+      (routeMeta ? `${routeMeta.label} | ${siteName}` : `${siteName} — Competitive Exam Preparation`);
 
     const resolvedDescription =
       options.description ||
@@ -59,7 +64,8 @@ export function usePageSeo(options: PageSeoOptions = {}) {
       options.noIndex ||
       isAdminRoute ||
       isAttemptOrResult ||
-      (seoRecord ? !seoRecord.allowIndexing : false);
+      (seoRecord ? !seoRecord.allowIndexing : false) ||
+      (routeMeta ? !routeMeta.indexable : false);
 
     document.title = resolvedTitle;
     upsertMeta('name', 'description', resolvedDescription);

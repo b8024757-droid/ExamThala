@@ -34,7 +34,8 @@ export default function ExamDirectoryPage() {
 
   useEffect(() => {
     const paramCat = searchParams.get('category');
-    if (paramCat) setCategoryFilter(paramCat);
+    setCategoryFilter(paramCat || 'all');
+    setPage(1);
   }, [searchParams]);
 
   const filtered = useMemo(() => {

@@ -218,6 +218,7 @@ export default function NotificationManagementPage() {
               { label: 'Published', value: 'published' },
               { label: 'Pending Review', value: 'pending_review' },
               { label: 'Draft', value: 'draft' },
+              { label: 'Archived', value: 'archived' },
             ],
           },
         ]}

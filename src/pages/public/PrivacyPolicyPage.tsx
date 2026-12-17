@@ -20,7 +20,7 @@ export default function PrivacyPolicyPage() {
       <div className="rounded-xl border border-warning/50 bg-warning-container p-4 text-xs text-on-warning-container flex items-start gap-2.5">
         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
         <div>
-          <strong>Template / Draft Policy — Legal Review Required:</strong> This document is a structural placeholder provided for frontend demonstration and must be reviewed and finalized by qualified legal counsel before public production launch.
+          <strong>Draft Policy — Legal Review Required:</strong> This document is a draft policy provided for frontend preview and must be reviewed and finalized by qualified legal counsel before public production launch.
         </div>
       </div>
 

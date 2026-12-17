@@ -255,7 +255,9 @@ export function AdminLayout() {
                 {demoSession.user.displayName}
               </div>
               <div className="truncate text-[11px] text-on-surface-variant">
-                Super Admin (Demo)
+                {(state.adminRoles.find((r) => r.id === demoSession.user.roleId)?.name ||
+                  'Administrator')}{' '}
+                (Preview)
               </div>
             </div>
           )}

@@ -56,7 +56,7 @@ export default function AboutPage() {
             <CardTitle className="text-base">Bilingual Accessibility</CardTitle>
           </CardHeader>
           <CardContent className="text-xs leading-relaxed text-on-surface-variant">
-            Full support for English and Tamil (`Noto Sans Tamil`) across syllabi, study digests, and live examination interfaces.
+            Full support for English and Tamil (Noto Sans Tamil) across syllabi, study digests, and live examination interfaces.
           </CardContent>
         </Card>
         <Card>

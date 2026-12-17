@@ -93,6 +93,16 @@ export default function CategoryManagementPage() {
       ),
     },
     {
+      id: 'examCount',
+      header: 'Exams',
+      cell: ({ row }) => {
+        const count = state.examinations.filter(
+          (e) => e.categoryId === row.original.id
+        ).length;
+        return <span className="font-semibold tabular-nums">{count}</span>;
+      },
+    },
+    {
       accessorKey: 'editorialStatus',
       header: 'Status',
       cell: ({ row }) => (

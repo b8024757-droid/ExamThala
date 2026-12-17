@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Menu,
   Search,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useExamThalaStore } from '@/store/ExamThalaStore';
@@ -136,14 +135,6 @@ export function PublicLayout() {
 
             <ThemeToggle compact />
 
-            <Link
-              to="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors whitespace-nowrap"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              <span>Admin</span>
-            </Link>
-
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
@@ -175,7 +166,6 @@ export function PublicLayout() {
                 { label: 'Exam Calendar', to: '/exam-calendar' },
                 { label: 'Roadmaps', to: '/preparation-roadmaps' },
                 { label: 'Strategies & Cutoffs', to: '/preparation-strategies' },
-                { label: 'Admin Console', to: '/admin' },
               ].map((item) => (
                 <Link
                   key={item.to}
@@ -320,7 +310,7 @@ export function PublicLayout() {
 
           <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-outline-variant pt-6 text-xs text-outline sm:flex-row sm:items-center">
             <p>
-              © {new Date().getFullYear()} {settings.siteName}. Independent exam preparation platform — always verify schedules with official recruiting boards.
+              © {new Date().getFullYear()} {settings.siteName}. Independent exam preparation platform displaying illustrative preview data — always verify schedules with official recruiting boards.
             </p>
             <div className="flex items-center gap-3">
               <span>Theme:</span>

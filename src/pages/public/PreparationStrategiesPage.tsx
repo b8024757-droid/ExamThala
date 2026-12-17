@@ -13,6 +13,8 @@ import { useExamThalaStore } from '@/store/ExamThalaStore';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/Input';
 
 export default function PreparationStrategiesPage() {
@@ -91,6 +93,19 @@ export default function PreparationStrategiesPage() {
         </div>
       </div>
 
+      {visibleStrategies.length === 0 ? (
+        <EmptyState
+          title="No preparation strategy guides published for this examination yet"
+          description="Select another examination or switch back to All Examinations to view available strategy guides."
+          action={
+            examFilter !== 'all' ? (
+              <Button variant="outline" onClick={() => setExamFilter('all')}>
+                View All Examinations
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
       <section className="grid gap-5 md:grid-cols-2">
         {visibleStrategies.map((strat) => {
           const exam = exams.find((e) => e.id === strat.examinationId);
@@ -120,6 +135,7 @@ export default function PreparationStrategiesPage() {
           );
         })}
       </section>
+      )}
 
       <section className="space-y-4">
         <div className="rounded-xl border border-warning/40 bg-warning-container/40 p-4 text-xs text-on-surface">
@@ -131,6 +147,12 @@ export default function PreparationStrategiesPage() {
           </div>
         </div>
 
+        {visibleCutoffs.length === 0 ? (
+          <EmptyState
+            title="No illustrative cutoff records for this examination yet"
+            description="Cutoff benchmarks have not been added for the selected examination. Switch to All Examinations to compare available records."
+          />
+        ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           <Card className="min-w-0 overflow-hidden lg:col-span-6">
             <CardHeader>
@@ -193,6 +215,7 @@ export default function PreparationStrategiesPage() {
             </CardContent>
           </Card>
         </div>
+        )}
       </section>
     </div>
   );

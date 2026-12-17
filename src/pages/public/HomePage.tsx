@@ -423,9 +423,7 @@ export default function HomePage() {
 
           <div className="mt-6 grid gap-5 md:grid-cols-3">
             {featuredTests.map((test) => {
-              const ver =
-                test.versions.find((v) => v.id === test.activeVersionId) ||
-                test.versions[0];
+              const ver = publicAdapter.getPublishedMockTestVersion(test);
               const qCount = publicAdapter.getPublicQuestionCount(test);
               return (
                 <Card

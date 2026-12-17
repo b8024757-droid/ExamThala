@@ -300,12 +300,17 @@ export function evaluateTestAttempt(
     subEntry.total++;
     subjectStats.set(q.subject, subEntry);
 
-    // Order options according to what student saw if shuffled, otherwise canonical
+    // Order options according to what student saw if shuffled, and relabel A-E to match attempt view
+    const optionLabels = ['A', 'B', 'C', 'D', 'E'];
     const orderedOptions =
       resp?.optionOrder && resp.optionOrder.length === q.options.length
         ? resp.optionOrder
             .map((optId) => q.options.find((o) => o.id === optId))
             .filter((o): o is NonNullable<typeof o> => Boolean(o))
+            .map((opt, optIdx) => ({
+              ...opt,
+              label: optionLabels[optIdx] || opt.label,
+            }))
         : q.options;
 
     reviewedQuestions.push({

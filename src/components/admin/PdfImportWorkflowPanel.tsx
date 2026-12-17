@@ -24,7 +24,7 @@ export function PdfImportWorkflowPanel({
   const { state, adminAdapter } = useExamThalaStore();
 
   const [selectedFileName, setSelectedFileName] = useState(
-    'TNPSC_Polity_Sample_Set.pdf'
+    'TNPSC_Polity_Question_Set.pdf'
   );
   const [selectedFileSizeMb, setSelectedFileSizeMb] = useState(3.2);
   const [examinationId, setExaminationId] = useState(
@@ -303,9 +303,15 @@ export function PdfImportWorkflowPanel({
                       <h3 className="text-sm font-bold text-on-surface">
                         Side-by-Side Verification ({activeJob.extractedQuestions.length} extracted)
                       </h3>
-                      <Button size="sm" onClick={handleFinalizeJob}>
+                      <Button
+                        size="sm"
+                        disabled={activeJob.status === 'completed'}
+                        onClick={handleFinalizeJob}
+                      >
                         <CheckCircle2 className="h-4 w-4" />
-                        Save Verified Questions to Bank
+                        {activeJob.status === 'completed'
+                          ? 'Imported to Question Bank'
+                          : 'Save Verified Questions to Bank'}
                       </Button>
                     </div>
 

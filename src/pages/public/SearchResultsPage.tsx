@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { useExamThalaStore } from '@/store/ExamThalaStore';
@@ -18,6 +18,11 @@ export default function SearchResultsPage() {
   const [inputValue, setInputValue] = useState(initialQuery);
   const [activeGroup, setActiveGroup] = useState<string>('all');
 
+  useEffect(() => {
+    setInputValue(initialQuery);
+    setActiveGroup('all');
+  }, [initialQuery]);
+
   const results = useMemo(
     () => publicAdapter.searchAll(initialQuery),
     [publicAdapter, initialQuery]
@@ -30,6 +35,21 @@ export default function SearchResultsPage() {
     results.studyResources.length +
     results.currentAffairs.length +
     results.syllabi.length;
+
+  const activeGroupCount =
+    activeGroup === 'all'
+      ? totalMatches
+      : activeGroup === 'exams'
+        ? results.examinations.length
+        : activeGroup === 'tests'
+          ? results.mockTests.length
+          : activeGroup === 'notifs'
+            ? results.notifications.length
+            : activeGroup === 'resources'
+              ? results.studyResources.length
+              : activeGroup === 'ca'
+                ? results.currentAffairs.length
+                : results.syllabi.length;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +94,7 @@ export default function SearchResultsPage() {
               { id: 'notifs', label: `Notifications (${results.notifications.length})` },
               { id: 'resources', label: `Resources (${results.studyResources.length})` },
               { id: 'ca', label: `Current Affairs (${results.currentAffairs.length})` },
+              { id: 'syllabi', label: `Syllabi (${results.syllabi.length})` },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -105,6 +126,16 @@ export default function SearchResultsPage() {
             <Link to="/exams">
               <Button>Browse Exam Directory</Button>
             </Link>
+          }
+        />
+      ) : activeGroupCount === 0 ? (
+        <EmptyState
+          title="No matches in this category"
+          description={`There are no published matches in the selected section for "${initialQuery}".`}
+          action={
+            <Button variant="outline" onClick={() => setActiveGroup('all')}>
+              Show All Results ({totalMatches})
+            </Button>
           }
         />
       ) : (
@@ -269,7 +300,7 @@ export default function SearchResultsPage() {
               </section>
             )}
 
-          {activeGroup === 'all' && results.syllabi.length > 0 && (
+          {(activeGroup === 'all' || activeGroup === 'syllabi') && results.syllabi.length > 0 && (
             <section className="space-y-3">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
                 Syllabi

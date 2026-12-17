@@ -14,7 +14,7 @@ export default function UserRoleManagementPage() {
 
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
-  const [roleId, setRoleId] = useState(state.adminRoles[1]?.id || 'role-editor');
+  const [roleId, setRoleId] = useState(state.adminRoles[1]?.id || 'role-content-editor');
 
   const handleInvite = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +57,7 @@ export default function UserRoleManagementPage() {
         />
         <Button onClick={() => setInviteOpen(true)}>
           <Plus className="h-4 w-4" />
-          Add Demo Staff Member
+          Add Staff Member
         </Button>
       </div>
 

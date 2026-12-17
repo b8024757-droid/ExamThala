@@ -164,9 +164,7 @@ export default function MockTestDirectoryPage() {
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {paged.map((test) => {
-            const ver =
-              test.versions.find((v) => v.id === test.activeVersionId) ||
-              test.versions[0];
+            const ver = publicAdapter.getPublishedMockTestVersion(test);
             const qCount = publicAdapter.getPublicQuestionCount(test);
             const exam = exams.find((e) => e.id === test.examinationId);
 
