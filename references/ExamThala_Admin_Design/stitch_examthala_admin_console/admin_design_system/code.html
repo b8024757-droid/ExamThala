@@ -1,0 +1,782 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Design System — ExamThala Admin Console</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#F5F1E8',
+        'soft-ivory': '#FAF7F0',
+        'natural-beige': '#E8E0D0',
+        'deep-forest': '#051F20',
+        'midnight-green': '#0B2B26',
+        'forest-green': '#163832',
+        'emerald-forest': '#235347',
+        'sage-green': '#8EB69B',
+        'soft-mint': '#DAF1DE',
+        'midnight-black': '#0A0A0A',
+        'charcoal-black': '#141414',
+        'success': '#1B6B44',
+        'on-success': '#FFFFFF',
+        'success-container': '#DAF1DE',
+        'on-success-container': '#0B2B26',
+        'warning': '#A15C07',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#451A03',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#450A0A',
+        'info': '#1E5670',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#163832',
+        'light-on-primary': '#FAF7F0',
+        'light-primary-hover': '#235347',
+        'light-primary-container': '#DAF1DE',
+        'light-on-primary-container': '#051F20',
+        'light-secondary': '#235347',
+        'light-on-secondary': '#FAF7F0',
+        'light-surface': '#F5F1E8',
+        'light-on-surface': '#051F20',
+        'light-surface-container-lowest': '#FAF7F0',
+        'light-surface-container-low': '#EFE9DC',
+        'light-surface-container': '#E8E0D0',
+        'light-surface-container-high': '#DFD5C2',
+        'light-on-surface-variant': '#3D4F49',
+        'light-outline': '#7A7364',
+        'light-outline-variant': '#E8E0D0',
+        'dark-primary': '#8EB69B',
+        'dark-on-primary': '#051F20',
+        'dark-primary-hover': '#A5C8B0',
+        'dark-primary-container': '#163832',
+        'dark-on-primary-container': '#DAF1DE',
+        'dark-secondary': '#8EB69B',
+        'dark-on-secondary': '#051F20',
+        'dark-surface': '#0A0A0A',
+        'dark-on-surface': '#F5F1E8',
+        'dark-surface-container-lowest': '#141414',
+        'dark-surface-container-low': '#1A1D1B',
+        'dark-surface-container': '#1F2421',
+        'dark-surface-container-high': '#282E2A',
+        'dark-on-surface-variant': '#B4C2B9',
+        'dark-outline': '#6E7B73',
+        'dark-outline-variant': '#262D29',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-success': '#6EE7B7',
+        'dark-on-success': '#051F20',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'tamil': ['"Noto Sans Tamil"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'tamil-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'tamil-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 h-16 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-gutter-md md:px-gutter-xl flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-9 h-9 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-headline text-headline-sm">
+          <span data-design-text-token="headline-sm">ET</span>
+        </div>
+        <div>
+          <h1 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">ExamThala Admin Design System</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">v1.0 • Light &amp; Dark Tokens • Bilingual English &amp; Tamil UI Kit</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+          WCAG AA Verified
+        </span>
+        <button id="theme-toggle-btn" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Toggle light and dark theme" class="shrink-0 whitespace-nowrap inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change">
+          <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span id="theme-label" class="font-label text-label-md" data-design-text-token="label-md">Dark Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="max-w-[1440px] w-full mx-auto px-gutter-md md:px-gutter-xl py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+      <!-- Sticky Section Index -->
+      <aside class="lg:col-span-3">
+        <nav aria-label="Design System Sections" class="lg:sticky lg:top-24 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-md">
+          <p class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-sm px-gutter-sm" data-design-text-token="label-sm">System Index</p>
+          <ul class="flex lg:flex-col gap-gutter-xs overflow-x-auto pb-gutter-xs lg:pb-0 font-label text-label-md">
+            <li><a href="#tokens" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">1. Color &amp; Theme Tokens</a></li>
+            <li><a href="#typography" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">2. Typography Hierarchy</a></li>
+            <li><a href="#navigation" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">3. Sidebar, Topbar &amp; Breadcrumbs</a></li>
+            <li><a href="#actions" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">4. Buttons, Inputs &amp; Search</a></li>
+            <li><a href="#data-display" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">5. Tables, Tabs &amp; Status</a></li>
+            <li><a href="#analytics" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">6. KPIs &amp; Analytics Charts</a></li>
+            <li><a href="#overlays" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">7. Dialogs, Drawers &amp; Toasts</a></li>
+            <li><a href="#exam-authoring" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">8. PDF, Upload &amp; Question Editor</a></li>
+            <li><a href="#states" class="block whitespace-nowrap px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">9. Skeletons, Empty, Error &amp; Spacing</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <!-- Main Documentation Canvas -->
+      <main class="lg:col-span-9 flex flex-col gap-section">
+
+        <!-- 1. Color & Theme Tokens -->
+        <section id="tokens" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <div>
+              <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">1. Color &amp; Theme Tokens</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Official ExamThala palette: Cream, Beige &amp; Forest Green (Light) • Black, Charcoal &amp; Sage Green (Dark).</p>
+            </div>
+            <span class="font-label text-label-sm px-gutter-sm py-1 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-sm">11 Brand + 4 Semantic Roles</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-warm-cream"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Warm Cream</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#F5F1E8</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-soft-ivory"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Soft Ivory</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#FAF7F0</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-natural-beige"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Natural Beige</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#E8E0D0</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-deep-forest"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Deep Forest</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#051F20</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-midnight-green"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Midnight Green</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#0B2B26</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-forest-green"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Forest Green</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#163832</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-emerald-forest"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Emerald Forest</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#235347</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-sage-green"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Sage Green</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#8EB69B</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-soft-mint"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Soft Mint</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#DAF1DE</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-midnight-black"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Midnight Black</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#0A0A0A</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-charcoal-black"></div>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Charcoal Black</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">#141414</span>
+            </div>
+          </div>
+
+          <!-- Semantic Colors -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="p-gutter-sm rounded bg-success-container text-on-success-container flex items-center justify-between">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Success</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            </div>
+            <div class="p-gutter-sm rounded bg-warning-container text-on-warning-container flex items-center justify-between">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Warning</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
+            </div>
+            <div class="p-gutter-sm rounded bg-error-container text-on-error-container flex items-center justify-between">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Error</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+            </div>
+            <div class="p-gutter-sm rounded bg-info-container text-on-info-container flex items-center justify-between">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Info</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Typography Hierarchy -->
+        <section id="typography" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">2. Typography Hierarchy</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Plus Jakarta Sans (Headings), Inter (Body &amp; Tabular UI), Noto Sans Tamil (Tamil Content).</p>
+          </div>
+
+          <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <div class="py-gutter-sm flex flex-col md:flex-row md:items-baseline justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant w-36 shrink-0" data-design-text-token="label-sm">Display LG • 36px</span>
+              <p class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-lg">ExamThala Console</p>
+            </div>
+            <div class="py-gutter-sm flex flex-col md:flex-row md:items-baseline justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant w-36 shrink-0" data-design-text-token="label-sm">Headline LG • 24px</span>
+              <p class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Examination &amp; Mock Test Operations</p>
+            </div>
+            <div class="py-gutter-sm flex flex-col md:flex-row md:items-baseline justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant w-36 shrink-0" data-design-text-token="label-sm">Headline MD • 20px</span>
+              <p class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Pending Content Approvals</p>
+            </div>
+            <div class="py-gutter-sm flex flex-col md:flex-row md:items-baseline justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant w-36 shrink-0" data-design-text-token="label-sm">Body MD • 14px</span>
+              <p class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">All mock test questions require manual correct answer assignment before publishing.</p>
+            </div>
+            <div class="py-gutter-sm flex flex-col md:flex-row md:items-baseline justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant w-36 shrink-0" data-design-text-token="label-sm">Tamil MD • 14px</span>
+              <p class="font-tamil text-tamil-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="tamil-md">தமிழ்நாடு அரசுப் பணியாளர் தேர்வாணையம் (TNPSC) — பொதுத் தமிழ் வினாத்தாள்</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Sidebar, Topbar & Breadcrumbs -->
+        <section id="navigation" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">3. Collapsible Sidebar, Topbar &amp; Breadcrumbs</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Shell navigation primitives for the internal administrative workspace.</p>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden grid grid-cols-1 md:grid-cols-12 bg-light-surface dark:bg-dark-surface">
+            <!-- Mini Sidebar Preview -->
+            <div id="demo-sidebar" class="md:col-span-4 border-b md:border-b-0 md:border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
+                <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Overview</span>
+                <button id="demo-collapse-btn" type="button" class="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface" aria-label="Toggle demo sidebar">
+                  <span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+                </button>
+              </div>
+              <a href="#navigation" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+                <span class="font-label text-label-md demo-nav-text" data-design-text-token="label-md">Dashboard</span>
+              </a>
+              <a href="#navigation" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">quiz</span>
+                <span class="font-label text-label-md demo-nav-text" data-design-text-token="label-md">Mock Test Engine</span>
+              </a>
+              <a href="#navigation" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+                <span class="font-label text-label-md demo-nav-text" data-design-text-token="label-md">PDF Question Import</span>
+              </a>
+            </div>
+            <!-- Mini Topbar & Breadcrumbs Preview -->
+            <div class="md:col-span-8 p-gutter-md flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
+                <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs font-body text-body-sm">
+                  <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">ExamThala</span>
+                  <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+                  <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Mock Test Engine</span>
+                  <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+                  <span class="font-medium text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-sm">Question Bank</span>
+                </nav>
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-7 h-7 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">AD</span>
+                  <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Admini</span>
+                </div>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+                Click the dock icon in the sidebar preview to test label collapse behavior.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Buttons, Inputs, Search, Filters & Dropdowns -->
+        <section id="actions" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">4. Buttons, Form Inputs, Search &amp; Dropdowns</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Interactive action hierarchy, validation feedback, and filter controls.</p>
+          </div>
+
+          <!-- Buttons -->
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover transition-colors duration-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Publish Notification</span>
+            </button>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Save Draft</span>
+            </button>
+            <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-primary dark:text-dark-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors duration-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Cancel</span>
+            </button>
+            <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-error text-on-error hover:opacity-90 transition-opacity duration-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Delete</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Filter items" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+              <span class="material-symbols-outlined text-[18px]">tune</span>
+            </button>
+          </div>
+
+          <!-- Inputs & Validation -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Default Input</span>
+              <input type="text" placeholder="e.g., TNPSC Group IV 2027" class="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Matches official notification header.</span>
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Validation Error State</span>
+              <input type="text" value="EXP-00" aria-invalid="true" class="w-full px-gutter-md py-gutter-sm rounded border border-error bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus:ring-2 focus:ring-error">
+              <span class="font-body text-body-sm text-error dark:text-dark-error flex items-center gap-gutter-xs" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+                Notification deadline cannot be in the past.
+              </span>
+            </label>
+          </div>
+
+          <!-- Search Bar, Filters & Dropdown Menu -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="relative flex-1 max-w-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input type="search" placeholder="Search exams, notifications, or question IDs..." class="w-full pl-10 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <select aria-label="Filter by Recruiting Body" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-md">
+                <option>All Bodies</option>
+                <option>TNPSC</option>
+                <option>UPSC</option>
+                <option>SSC</option>
+              </select>
+              <div class="relative">
+                <button id="demo-dropdown-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Actions</span>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
+                </button>
+                <div id="demo-dropdown-menu" hidden class="absolute right-0 mt-gutter-xs w-48 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-lg p-gutter-xs z-20">
+                  <button type="button" class="w-full text-left px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">Export Selected</button>
+                  <button type="button" class="w-full text-left px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">Mark Reviewed</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Data Tables, Pagination, Tabs, Accordions & Status Indicators -->
+        <section id="data-display" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">5. Data Tables, Pagination, Tabs, Accordions &amp; Status</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Structured tabular views, progressive disclosure, and operational status pills.</p>
+          </div>
+
+          <!-- Status Indicators -->
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Published</span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Pending Approval</span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-error-container text-on-error-container font-label text-label-sm" data-design-text-token="label-sm">Extraction Error</span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-info-container text-on-info-container font-label text-label-sm" data-design-text-token="label-sm">In Review</span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Draft</span>
+          </div>
+
+          <!-- Tabs -->
+          <div>
+            <div role="tablist" class="flex border-b border-light-outline-variant dark:border-dark-outline-variant gap-gutter-md">
+              <button type="button" role="tab" aria-selected="true" class="ds-tab-btn pb-gutter-sm border-b-2 border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-md" data-tab="tab-table">Data Table &amp; Pagination</button>
+              <button type="button" role="tab" aria-selected="false" class="ds-tab-btn pb-gutter-sm border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md" data-tab="tab-accordion">Accordion Guidelines</button>
+            </div>
+            <div id="tab-table" class="ds-tab-panel pt-gutter-md">
+              <div class="overflow-x-auto rounded border border-light-outline-variant dark:border-dark-outline-variant">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+                      <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Notification</th>
+                      <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Body</th>
+                      <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Vacancies</th>
+                      <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                    <tr>
+                      <td class="px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">TNPSC Group IV 2027</td>
+                      <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">TNPSC</td>
+                      <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="body-sm">6,244</td>
+                      <td class="px-gutter-md py-gutter-sm"><span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Published</span></td>
+                    </tr>
+                    <tr>
+                      <td class="px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">SSC CGL Tier-I Notification</td>
+                      <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">SSC</td>
+                      <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="body-sm">17,727</td>
+                      <td class="px-gutter-md py-gutter-sm"><span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Pending Approval</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <!-- Pagination -->
+              <div class="flex items-center justify-between pt-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span class="tabular-nums" data-design-text-token="body-sm">Showing 1–2 of 34 notifications</span>
+                <div class="flex items-center gap-gutter-xs">
+                  <button type="button" class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm" data-design-text-token="label-sm">Prev</button>
+                  <button type="button" class="px-gutter-sm py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm" data-design-text-token="label-sm">1</button>
+                  <button type="button" class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm" data-design-text-token="label-sm">2</button>
+                  <button type="button" class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm" data-design-text-token="label-sm">Next</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="tab-accordion" class="ds-tab-panel pt-gutter-md flex flex-col gap-gutter-sm" hidden>
+              <details open class="rounded border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+                <summary class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface cursor-pointer" data-design-text-token="title-md">Syllabus Unit Breakdown — General Studies</summary>
+                <p class="mt-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Unit I: General Science, Unit II: Current Events, Unit III: Geography of India, Unit IV: History &amp; Culture of India.</p>
+              </details>
+              <details class="rounded border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+                <summary class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface cursor-pointer" data-design-text-token="title-md">Marking Scheme &amp; Negative Marking Rules</summary>
+                <p class="mt-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">1.5 marks per correct response; zero negative marking for TNPSC Group IV.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. KPI Cards & Analytics Charts -->
+        <section id="analytics" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">6. KPI Cards &amp; Analytics Charts</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Tabular metric summaries paired with clean, low-noise SVG charts.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Published Mock Tests</span>
+                <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">quiz</span>
+              </div>
+              <p class="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="display-lg-mobile">92</p>
+              <span class="font-body text-body-sm text-success dark:text-dark-success tabular-nums" data-design-text-token="body-sm">+8 published this week</span>
+            </article>
+
+            <div class="md:col-span-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Weekly Mock Test Attempts (Illustrative)</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Mon – Sun</span>
+              </div>
+              <svg viewBox="0 0 400 84" class="w-full h-20" role="img" aria-label="Weekly mock test attempts bar chart">
+                <rect x="12" y="34" width="36" height="40" rx="4" class="fill-sage-green/70"></rect>
+                <rect x="66" y="22" width="36" height="52" rx="4" class="fill-sage-green/80"></rect>
+                <rect x="120" y="28" width="36" height="46" rx="4" class="fill-sage-green/75"></rect>
+                <rect x="174" y="14" width="36" height="60" rx="4" class="fill-forest-green dark:fill-sage-green"></rect>
+                <rect x="228" y="18" width="36" height="56" rx="4" class="fill-forest-green dark:fill-sage-green"></rect>
+                <rect x="282" y="8" width="36" height="66" rx="4" class="fill-emerald-forest dark:fill-soft-mint"></rect>
+                <rect x="336" y="12" width="36" height="62" rx="4" class="fill-forest-green dark:fill-sage-green"></rect>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Confirmation Dialogs, Slide-Over Drawers & Toast Notifications -->
+        <section id="overlays" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">7. Dialogs, Slide-Over Drawers &amp; Toasts</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Solid elevated surfaces with crisp borders—no heavy backdrop blur.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+            <!-- Confirmation Dialog -->
+            <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col gap-gutter-md shadow-sm">
+              <div class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[22px] text-warning dark:text-dark-warning shrink-0" aria-hidden="true">warning</span>
+                <div>
+                  <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Confirm Exam Archival</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs" data-design-text-token="body-sm">Archiving hides this exam from active editorial queues while preserving linked mock tests.</p>
+                </div>
+              </div>
+              <div class="flex justify-end gap-gutter-sm">
+                <button type="button" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Cancel</button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-error text-on-error font-label text-label-md" data-design-text-token="label-md">Archive Exam</button>
+              </div>
+            </div>
+
+            <!-- Toast Notifications & Drawer Trigger -->
+            <div class="flex flex-col gap-gutter-sm justify-between">
+              <div class="rounded border border-success/40 bg-success-container text-on-success-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Notification published to ExamThala feed.</span>
+                </div>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+              </div>
+              <div class="rounded border border-error/40 bg-error-container text-on-error-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">2 extracted questions missing manual answer key.</span>
+                </div>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+              </div>
+              <button id="open-drawer-btn" type="button" class="self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">side_navigation</span>
+                <span data-design-text-token="label-md">Preview Slide-Over Drawer</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. File Upload, PDF Preview, Question Editor & Extraction Progress -->
+        <section id="exam-authoring" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">8. PDF Upload, Preview, Question Editor &amp; Answer Selection</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Side-by-side PDF verification with mandatory manual correct answer assignment (no automatic answer generation).</p>
+          </div>
+
+          <!-- File Upload & Extraction Progress -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div class="rounded-md border border-dashed border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[28px] text-light-primary dark:text-dark-primary" aria-hidden="true">upload_file</span>
+              <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Drop Question Paper PDF</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Single question paper PDF up to 25 MB (Tamil / English)</p>
+            </div>
+
+            <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col justify-center gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">TNPSC_G4_2025_GS.pdf</span>
+                <span class="font-label text-label-sm text-light-primary dark:text-dark-primary tabular-nums" data-design-text-token="label-sm">78% Extracted</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+                <div class="h-full w-3/4 rounded-full bg-light-primary dark:bg-dark-primary"></div>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">78 of 100 questions parsed • Manual answer assignment required</p>
+            </div>
+          </div>
+
+          <!-- PDF Side-by-Side + Question Editor & Answer Selection -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md">
+            <!-- PDF Preview -->
+            <div class="md:col-span-5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">PDF Page 4 of 18</span>
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">zoom_in</span>
+              </div>
+              <div class="rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <p class="font-body text-body-sm font-semibold text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-sm">Q.14 Which Constitutional Amendment introduced the 10th Schedule (Anti-Defection Law)?</p>
+                <p class="font-tamil text-tamil-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="tamil-sm">கட்சித் தாவல் தடைச் சட்டம் எந்த அரசியலமைப்புத் திருத்தத்தால் சேர்க்கப்பட்டது?</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">(A) 42nd  (B) 44th  (C) 52nd  (D) 61st</p>
+              </div>
+            </div>
+
+            <!-- Question Editor & Mandatory Manual Answer Selection -->
+            <div class="md:col-span-7 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Question Editor — Q.14</span>
+                <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Manual Key Required</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <label class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest cursor-pointer">
+                  <input type="radio" name="ds-answer" class="text-light-primary dark:text-dark-primary focus:ring-light-primary">
+                  <span class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-sm">A. 42nd Amendment</span>
+                </label>
+                <label class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest cursor-pointer">
+                  <input type="radio" name="ds-answer" class="text-light-primary dark:text-dark-primary focus:ring-light-primary">
+                  <span class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-sm">B. 44th Amendment</span>
+                </label>
+                <label class="flex items-center gap-gutter-sm p-gutter-sm rounded border-2 border-light-primary dark:border-dark-primary bg-light-primary-container/40 dark:bg-dark-primary-container/40 cursor-pointer">
+                  <input type="radio" name="ds-answer" checked class="text-light-primary dark:text-dark-primary focus:ring-light-primary">
+                  <span class="font-body text-body-sm font-semibold text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-sm">C. 52nd Amendment (Correct)</span>
+                </label>
+                <label class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest cursor-pointer">
+                  <input type="radio" name="ds-answer" class="text-light-primary dark:text-dark-primary focus:ring-light-primary">
+                  <span class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-sm">D. 61st Amendment</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. Skeletons, Empty, Error States & Spacing/Borders/Shadow Guidelines -->
+        <section id="states" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">9. Skeletons, Empty, Error &amp; Spacing Guidelines</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">4px/8px spacing grid, 1px hairline borders, and predictable feedback states.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <!-- Loading Skeleton -->
+            <div class="rounded border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Loading Skeleton</span>
+              <div class="h-4 w-2/3 rounded bg-light-surface-container dark:bg-dark-surface-container"></div>
+              <div class="h-3 w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container-low"></div>
+              <div class="h-3 w-4/5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low"></div>
+            </div>
+
+            <!-- Empty State -->
+            <div class="rounded border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center text-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[24px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">inbox</span>
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">No Pending Approvals</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">All submitted syllabi and notifications are reviewed.</span>
+            </div>
+
+            <!-- Error State -->
+            <div class="rounded border border-error/40 bg-error-container/30 p-gutter-md flex flex-col items-center text-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[24px] text-error dark:text-dark-error" aria-hidden="true">report</span>
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">PDF Extraction Failed</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Scanned image PDF detected. Re-upload text-selectable PDF.</span>
+            </div>
+          </div>
+
+          <!-- Spacing & Shape Scale -->
+          <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span data-design-text-token="body-sm">Spacing: 4px (xs) • 8px (sm) • 16px (md) • 24px (lg) • 32px (xl)</span>
+            <span data-design-text-token="body-sm">Radius: 6px (sm) • 8px (default) • 12px (md) • 16px (lg)</span>
+            <span data-design-text-token="body-sm">Borders: 1px solid Natural Beige (Light) / #262D29 (Dark)</span>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Interactive Slide-Over Drawer -->
+  <div id="demo-drawer" hidden class="fixed inset-0 z-50 flex justify-end bg-midnight-black/40">
+    <div class="w-full max-w-md min-h-[1024px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-l border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between shadow-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
+          <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Question Issue Report #ISS-409</h3>
+          <button id="close-drawer-btn" type="button" aria-label="Close drawer" class="p-1 rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+        <p class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Mock Test: TNPSC Group II Full Test #04 • Question #42</p>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Reported reason: Tamil translation option (C) shows typographical error in year.</p>
+      </div>
+      <div class="flex justify-end gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button id="close-drawer-btn-2" type="button" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Dismiss</button>
+        <button type="button" class="px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md" data-design-text-token="label-md">Open Question Editor</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeLabel = document.getElementById('theme-label');
+
+      themeBtn.addEventListener('click', () => {
+        const isDark = html.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        themeLabel.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      });
+
+      const collapseBtn = document.getElementById('demo-collapse-btn');
+      const navTexts = document.querySelectorAll('.demo-nav-text');
+      collapseBtn.addEventListener('click', () => {
+        navTexts.forEach((el) => el.classList.toggle('hidden'));
+      });
+
+      const dropdownBtn = document.getElementById('demo-dropdown-btn');
+      const dropdownMenu = document.getElementById('demo-dropdown-menu');
+      dropdownBtn.addEventListener('click', () => {
+        dropdownMenu.hidden = !dropdownMenu.hidden;
+      });
+
+      const tabBtns = document.querySelectorAll('.ds-tab-btn');
+      const tabPanels = document.querySelectorAll('.ds-tab-panel');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabBtns.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+            b.classList.toggle('border-light-primary', active);
+            b.classList.toggle('dark:border-dark-primary', active);
+            b.classList.toggle('text-light-primary', active);
+            b.classList.toggle('dark:text-dark-primary', active);
+            b.classList.toggle('border-transparent', !active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+            b.classList.toggle('dark:text-dark-on-surface-variant', !active);
+          });
+          tabPanels.forEach((p) => {
+            p.hidden = p.id !== target;
+          });
+        });
+      });
+
+      const drawer = document.getElementById('demo-drawer');
+      document.getElementById('open-drawer-btn').addEventListener('click', () => { drawer.hidden = false; });
+      document.getElementById('close-drawer-btn').addEventListener('click', () => { drawer.hidden = true; });
+      document.getElementById('close-drawer-btn-2').addEventListener('click', () => { drawer.hidden = true; });
+    })();
+  </script>
+
+
+</body></html>

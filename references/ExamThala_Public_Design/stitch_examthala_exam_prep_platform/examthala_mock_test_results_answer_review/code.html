@@ -1,0 +1,534 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExamThala — Mock Test Results &amp; Answer Review</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#F5F1E8',
+        'soft-ivory': '#FAF7F0',
+        'natural-beige': '#E8E0D0',
+        'deep-forest': '#051F20',
+        'midnight-green': '#0B2B26',
+        'forest-green': '#163832',
+        'emerald-forest': '#235347',
+        'sage-green': '#8EB69B',
+        'soft-mint': '#DAF1DE',
+        'midnight-black': '#0A0A0A',
+        'charcoal-black': '#141414',
+        'success': '#235347',
+        'on-success': '#FAF7F0',
+        'warning': '#9A5B13',
+        'on-warning': '#FAF7F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'info': '#163832',
+        'on-info': '#FAF7F0',
+        'chart-1': '#163832',
+        'chart-2': '#235347',
+        'chart-3': '#8EB69B',
+        'chart-4': '#7C554A',
+        'chart-5': '#5C7E76',
+        'light-primary': '#163832',
+        'light-on-primary': '#FAF7F0',
+        'light-primary-container': '#DAF1DE',
+        'light-on-primary-container': '#051F20',
+        'light-secondary': '#235347',
+        'light-on-secondary': '#FAF7F0',
+        'light-secondary-container': '#E8E0D0',
+        'light-on-secondary-container': '#0B2B26',
+        'light-surface': '#FAF7F0',
+        'light-on-surface': '#051F20',
+        'light-surface-dim': '#E8E0D0',
+        'light-surface-container-low': '#F5F1E8',
+        'light-surface-container': '#EFEAE0',
+        'light-surface-container-high': '#E8E0D0',
+        'light-surface-variant': '#E8E0D0',
+        'light-on-surface-variant': '#2B3230',
+        'light-outline': '#59605E',
+        'light-outline-variant': '#C1C8C5',
+        'dark-primary': '#8EB69B',
+        'dark-on-primary': '#051F20',
+        'dark-primary-container': '#163832',
+        'dark-on-primary-container': '#DAF1DE',
+        'dark-secondary': '#DAF1DE',
+        'dark-on-secondary': '#051F20',
+        'dark-secondary-container': '#0B2B26',
+        'dark-on-secondary-container': '#DAF1DE',
+        'dark-surface': '#0A0A0A',
+        'dark-on-surface': '#F5F1E8',
+        'dark-surface-dim': '#051F20',
+        'dark-surface-container-low': '#141414',
+        'dark-surface-container': '#1A1E1C',
+        'dark-surface-container-high': '#222825',
+        'dark-surface-variant': '#141414',
+        'dark-on-surface-variant': '#A5ADAA',
+        'dark-outline': '#717976',
+        'dark-outline-variant': '#2B3230',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'tamil-body': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .font-tamil { font-family: 'Noto Sans Tamil', sans-serif; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Shared Header -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-light-surface/85 dark:bg-dark-surface/85 border-b border-light-outline-variant/80 dark:border-dark-outline-variant/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+        <a href="#top" class="flex items-center gap-3 shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-green to-emerald-forest dark:from-sage-green dark:to-soft-mint flex items-center justify-center text-soft-ivory dark:text-deep-forest shadow-sm">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M8 7h8M8 11h6" stroke-linecap="round"></path></svg>
+          </div>
+          <div class="flex flex-col"><span class="font-headline text-title-lg leading-none">ExamThala</span><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Govt Exam Prep</span></div>
+        </a>
+        <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1 p-1.5 rounded-full bg-gradient-to-r from-sage-green/20 via-soft-mint/35 to-sage-green/20 dark:from-forest-green/80 dark:via-emerald-forest/70 dark:to-forest-green/80 border border-sage-green/35 dark:border-sage-green/25 shadow-sm">
+          <a href="#exams" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Exams</a>
+          <a href="#notifications" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Notifications</a>
+          <a href="#mocks" class="px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md shadow-sm">Mock Tests</a>
+          <a href="#resources" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Resources</a>
+        </nav>
+        <button id="theme-toggle" type="button" aria-label="Toggle light or dark theme" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+          <span id="theme-icon" class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 0, &#39;wght&#39; 300;">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+      <!-- Breadcrumb -->
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <a href="#top" class="hover:underline">Home</a>
+        <span class="material-symbols-outlined text-body-md">chevron_right</span>
+        <a href="#mocks" class="hover:underline">Mock Tests</a>
+        <span class="material-symbols-outlined text-body-md">chevron_right</span>
+        <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Results &amp; Answer Review</span>
+      </nav>
+
+      <!-- Exam Title & Primary Actions -->
+      <section class="p-6 sm:p-7 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-md">TNPSC Group II &amp; IIA</span>
+            <span class="px-3 py-0.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">Timed Examination</span>
+          </div>
+          <h1 class="font-headline text-headline-md md:text-headline-lg">TNPSC Group II &amp; IIA Preliminary Full-Length Mock 01</h1>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Completed on 17 Dec 2026 • Time Taken: 02h 34m 12s of 03h 00m</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="#reattempt" class="px-5 py-2.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-label text-label-md">Reattempt Test</a>
+          <a href="#mocks" class="px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">Explore More Mock Tests</a>
+        </div>
+      </section>
+
+      <!-- Tab Switcher: Performance Overview vs Answer Review -->
+      <div role="tablist" aria-label="Results sections" class="inline-flex p-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant w-fit">
+        <button id="tab-overview-btn" role="tab" aria-selected="true" type="button" class="px-5 py-2 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">Performance Overview</button>
+        <button id="tab-review-btn" role="tab" aria-selected="false" type="button" class="px-5 py-2 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Answer Review (200)</button>
+      </div>
+
+      <!-- TAB 1: PERFORMANCE OVERVIEW -->
+      <section id="panel-overview" role="tabpanel" class="flex flex-col gap-8">
+        <!-- Core Score & Attempt Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 tabular-nums">
+          <div class="col-span-2 p-4 rounded-xl bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex flex-col justify-between">
+            <span class="font-label text-label-sm opacity-85">Final Score</span>
+            <p class="font-headline text-headline-lg mt-1">214.5 <span class="text-title-md font-normal opacity-80">/ 300</span></p>
+          </div>
+          <div class="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant"><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Accuracy</span><p class="font-headline text-title-lg mt-1">79.4%</p></div>
+          <div class="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant"><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Total Qs</span><p class="font-headline text-title-lg mt-1">200</p></div>
+          <div class="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant"><span class="font-label text-label-sm text-success dark:text-sage-green">Correct</span><p class="font-headline text-title-lg mt-1">143</p></div>
+          <div class="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant"><span class="font-label text-label-sm text-error">Incorrect</span><p class="font-headline text-title-lg mt-1">37</p></div>
+          <div class="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant"><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Unattempted</span><p class="font-headline text-title-lg mt-1">20</p></div>
+          <div class="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant"><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Neg. Marks</span><p class="font-headline text-title-lg mt-1">0.0</p></div>
+        </div>
+
+        <!-- Charts Row: Answer Distribution & Subject-wise Accuracy -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Answer Distribution Chart -->
+          <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg">Answer Distribution</h2>
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">200 Questions</span>
+            </div>
+            <div class="w-full h-5 rounded-full overflow-hidden flex bg-light-surface-container-high dark:bg-dark-surface-container-high">
+              <div class="h-full bg-chart-1" style="width: 71.5%;" title="Correct: 143 (71.5%)"></div>
+              <div class="h-full bg-chart-4" style="width: 18.5%;" title="Incorrect: 37 (18.5%)"></div>
+              <div class="h-full bg-chart-3" style="width: 10%;" title="Unattempted: 20 (10%)"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-body-sm tabular-nums">
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-chart-1 shrink-0"></span><div><p class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Correct</p><p class="font-headline text-title-md">143 (71.5%)</p></div></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-chart-4 shrink-0"></span><div><p class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Incorrect</p><p class="font-headline text-title-md">37 (18.5%)</p></div></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-chart-3 shrink-0"></span><div><p class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Skipped</p><p class="font-headline text-title-md">20 (10.0%)</p></div></div>
+            </div>
+          </div>
+
+          <!-- Subject-wise Accuracy Chart -->
+          <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+            <h2 class="font-headline text-title-lg">Subject-wise Accuracy</h2>
+            <div class="flex flex-col gap-3.5 tabular-nums text-body-sm">
+              <div class="flex flex-col gap-1"><div class="flex justify-between"><span>General Tamil (Part A)</span><span class="font-label">86%</span></div><div class="h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div class="h-full rounded-full bg-chart-1" style="width: 86%;"></div></div></div>
+              <div class="flex flex-col gap-1"><div class="flex justify-between"><span>Indian Polity &amp; Governance</span><span class="font-label">82%</span></div><div class="h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div class="h-full rounded-full bg-chart-2" style="width: 82%;"></div></div></div>
+              <div class="flex flex-col gap-1"><div class="flex justify-between"><span>History &amp; Culture of India</span><span class="font-label">76%</span></div><div class="h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div class="h-full rounded-full bg-chart-5" style="width: 76%;"></div></div></div>
+              <div class="flex flex-col gap-1"><div class="flex justify-between"><span>Geography &amp; Indian Economy</span><span class="font-label">68%</span></div><div class="h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div class="h-full rounded-full bg-chart-4" style="width: 68%;"></div></div></div>
+              <div class="flex flex-col gap-1"><div class="flex justify-between"><span>Aptitude &amp; Mental Ability</span><span class="font-label">64%</span></div><div class="h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div class="h-full rounded-full bg-chart-4" style="width: 64%;"></div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section-wise Breakdown Table -->
+        <section class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <h2 class="font-headline text-title-lg">Section-wise Breakdown</h2>
+          <div class="overflow-x-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+            <table class="w-full text-left border-collapse text-body-md">
+              <thead class="bg-light-surface-container-high dark:bg-dark-surface-container-high border-b border-light-outline-variant dark:border-dark-outline-variant">
+                <tr>
+                  <th class="px-4 py-3 font-label text-label-md">Section</th>
+                  <th class="px-4 py-3 font-label text-label-md">Total</th>
+                  <th class="px-4 py-3 font-label text-label-md">Correct</th>
+                  <th class="px-4 py-3 font-label text-label-md">Incorrect</th>
+                  <th class="px-4 py-3 font-label text-label-md">Unattempted</th>
+                  <th class="px-4 py-3 font-label text-label-md">Accuracy</th>
+                  <th class="px-4 py-3 font-label text-label-md">Score</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 tabular-nums">
+                <tr><td class="px-4 py-3 font-medium">Part A: General Tamil</td><td class="px-4 py-3">100</td><td class="px-4 py-3">81</td><td class="px-4 py-3">13</td><td class="px-4 py-3">6</td><td class="px-4 py-3">86.2%</td><td class="px-4 py-3 font-medium">121.5 / 150</td></tr>
+                <tr><td class="px-4 py-3 font-medium">Part B: General Studies (Units I–VII)</td><td class="px-4 py-3">75</td><td class="px-4 py-3">48</td><td class="px-4 py-3">17</td><td class="px-4 py-3">10</td><td class="px-4 py-3">73.8%</td><td class="px-4 py-3 font-medium">72.0 / 112.5</td></tr>
+                <tr><td class="px-4 py-3 font-medium">Part B: Aptitude &amp; Mental Ability</td><td class="px-4 py-3">25</td><td class="px-4 py-3">14</td><td class="px-4 py-3">7</td><td class="px-4 py-3">4</td><td class="px-4 py-3">66.7%</td><td class="px-4 py-3 font-medium">21.0 / 37.5</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Weak Subject Identification & Recommendations -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <section class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-title-lg text-warning">insights</span>
+              <h2 class="font-headline text-title-lg">Focus Areas Identified</h2>
+            </div>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">Based on your attempt accuracy, the following topics had the highest error and skip rates:</p>
+            <div class="flex flex-col gap-3">
+              <div class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3">
+                <div><p class="font-headline text-title-md">Aptitude &amp; Mental Ability</p><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">64% accuracy • 4 skipped in Time &amp; Work, Mensuration</p></div>
+                <a href="#mocks" class="px-3.5 py-1.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm shrink-0">Practice Drill</a>
+              </div>
+              <div class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3">
+                <div><p class="font-headline text-title-md">Geography &amp; Indian Economy</p><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">68% accuracy • Review Fiscal Policy &amp; Monsoon Patterns</p></div>
+                <a href="#resources" class="px-3.5 py-1.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm shrink-0">Study Notes</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-title-lg text-light-primary dark:text-dark-primary">menu_book</span>
+              <h2 class="font-headline text-title-lg">Recommended Tests &amp; Roadmaps</h2>
+            </div>
+            <div class="flex flex-col gap-3">
+              <a href="#mocks" class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3 hover:border-light-primary dark:hover:border-dark-primary">
+                <div><p class="font-headline text-title-md">Subject Test: TNPSC Aptitude 25-Question Sprint</p><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">25 Questions • 30 Mins • Timed &amp; Untimed</p></div>
+                <span class="material-symbols-outlined text-title-md">arrow_forward</span>
+              </a>
+              <a href="#resources" class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3 hover:border-light-primary dark:hover:border-dark-primary">
+                <div><p class="font-headline text-title-md">TNPSC Group II 90-Day Preparation Roadmap</p><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Structured Weekly Targets • Samacheer Reference Guide</p></div>
+                <span class="material-symbols-outlined text-title-md">arrow_forward</span>
+              </a>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 2: ANSWER REVIEW -->
+      <section id="panel-review" role="tabpanel" hidden class="flex flex-col gap-6">
+        <!-- Review Filter Bar -->
+        <div class="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-filter="all" class="review-filter-btn px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">All (200)</button>
+            <button type="button" data-filter="correct" class="review-filter-btn px-4 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Correct (143)</button>
+            <button type="button" data-filter="incorrect" class="review-filter-btn px-4 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Incorrect (37)</button>
+            <button type="button" data-filter="unattempted" class="review-filter-btn px-4 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Unattempted (20)</button>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Showing sample reviewed questions</span>
+        </div>
+
+        <!-- Question Review Cards -->
+        <div id="review-cards-list" class="flex flex-col gap-5">
+          <!-- Card 1: Correct -->
+          <article data-status="correct" class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-0.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md tabular-nums">Q. 114</span>
+                <span class="px-3 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm">Correct • +1.5 Marks</span>
+              </div>
+              <button type="button" data-qnum="114" class="report-issue-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-label text-label-sm">
+                <span class="material-symbols-outlined text-body-md">flag</span>
+                <span>Report Question Issue</span>
+              </button>
+            </div>
+            <p class="text-body-lg font-medium">Match the following Indus Valley Civilization archaeological sites in List I with their corresponding river banks in List II: Harappa, Mohenjo-daro, Lothal, Kalibangan.</p>
+            <p class="font-tamil text-tamil-body text-light-on-surface-variant dark:text-dark-on-surface-variant">பட்டியல் I-ல் உள்ள சிந்து சமவெளி நாகரிக இடங்களை பட்டியல் II-ல் உள்ள நதிக்கரைகளுடன் பொருத்துக.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-body-sm">
+              <div class="p-3 rounded-lg bg-light-primary-container/60 dark:bg-dark-primary-container/60 border border-light-primary dark:border-dark-primary flex items-center justify-between"><span><strong>A.</strong> a-2, b-4, c-1, d-3</span><span class="font-label text-label-sm">Your Answer &amp; Correct</span></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"><span><strong>B.</strong> a-4, b-2, c-1, d-3</span></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"><span><strong>C.</strong> a-2, b-1, c-4, d-3</span></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"><span><strong>D.</strong> a-3, b-4, c-2, d-1</span></div>
+            </div>
+            <div class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
+              <p class="font-label text-label-md mb-1">Answer Explanation</p>
+              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Harappa is situated on the bank of the Ravi river, Mohenjo-daro on the Indus, Lothal on the Bhogava (tributary of Sabarmati), and Kalibangan on the Ghaggar river.</p>
+            </div>
+          </article>
+
+          <!-- Card 2: Incorrect -->
+          <article data-status="incorrect" class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-0.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md tabular-nums">Q. 128</span>
+                <span class="px-3 py-0.5 rounded-full bg-error/15 text-error font-label text-label-sm">Incorrect • 0 Marks</span>
+              </div>
+              <button type="button" data-qnum="128" class="report-issue-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-label text-label-sm">
+                <span class="material-symbols-outlined text-body-md">flag</span>
+                <span>Report Question Issue</span>
+              </button>
+            </div>
+            <p class="text-body-lg font-medium">Which Constitutional Amendment Act reduced the voting age in India from 21 years to 18 years for Lok Sabha and State Legislative Assembly elections?</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-body-sm">
+              <div class="p-3 rounded-lg bg-error/10 border border-error flex items-center justify-between"><span><strong>A.</strong> 42nd Amendment Act, 1976</span><span class="font-label text-label-sm text-error">Your Answer</span></div>
+              <div class="p-3 rounded-lg bg-light-primary-container/60 dark:bg-dark-primary-container/60 border border-light-primary dark:border-dark-primary flex items-center justify-between"><span><strong>B.</strong> 61st Amendment Act, 1988</span><span class="font-label text-label-sm">Correct Answer</span></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"><span><strong>C.</strong> 73rd Amendment Act, 1992</span></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"><span><strong>D.</strong> 86th Amendment Act, 2002</span></div>
+            </div>
+            <div class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
+              <p class="font-label text-label-md mb-1">Answer Explanation</p>
+              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">The 61st Constitutional Amendment Act of 1988 amended Article 326 of the Constitution to lower the minimum voting age from 21 to 18 years.</p>
+            </div>
+          </article>
+
+          <!-- Card 3: Unattempted -->
+          <article data-status="unattempted" class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-0.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md tabular-nums">Q. 184</span>
+                <span class="px-3 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-sm">Unattempted • 0 Marks</span>
+              </div>
+              <button type="button" data-qnum="184" class="report-issue-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-label text-label-sm">
+                <span class="material-symbols-outlined text-body-md">flag</span>
+                <span>Report Question Issue</span>
+              </button>
+            </div>
+            <p class="text-body-lg font-medium">A pipe can fill a cistern in 12 hours and another pipe can empty it in 18 hours. If both pipes are opened together, in how many hours will the cistern be full?</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-body-sm">
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"><span><strong>A.</strong> 24 hours</span></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"><span><strong>B.</strong> 30 hours</span></div>
+              <div class="p-3 rounded-lg bg-light-primary-container/60 dark:bg-dark-primary-container/60 border border-light-primary dark:border-dark-primary flex items-center justify-between"><span><strong>C.</strong> 36 hours</span><span class="font-label text-label-sm">Correct Answer</span></div>
+              <div class="p-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"><span><strong>D.</strong> 42 hours</span></div>
+            </div>
+            <div class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
+              <p class="font-label text-label-md mb-1">Answer Explanation</p>
+              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Net part filled in 1 hour = (1/12) − (1/18) = (3 − 2)/36 = 1/36. Therefore, the cistern fills in 36 hours.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Clearly Labelled Non-Intrusive Advertisement -->
+      <div class="p-5 rounded-xl border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-low/60 dark:bg-dark-surface-container-low/60 flex items-center justify-between gap-4">
+        <span class="px-2.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-md">Advertisement</span>
+        <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">728 × 90 Responsive Banner — Placed cleanly below results &amp; review content.</p>
+      </div>
+    </main>
+
+    <!-- Question Issue Reporting Dialog -->
+    <div id="report-modal" hidden role="dialog" aria-modal="true" aria-labelledby="report-modal-title" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-midnight-black/60 backdrop-blur-sm">
+      <div class="w-full max-w-lg p-6 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xl flex flex-col gap-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="report-modal-title" class="font-headline text-headline-sm">Report Question Issue (<span id="report-q-label">Q. 114</span>)</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">Help our academic editorial team verify and correct any errors.</p>
+          </div>
+        </div>
+        <form id="report-form" class="flex flex-col gap-4">
+          <div class="flex flex-col gap-2">
+            <span class="font-label text-label-md">Issue Category</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer"><input type="radio" name="issueType" value="Incorrect question" checked class="text-light-primary focus:ring-light-primary"><span>Incorrect question</span></label>
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer"><input type="radio" name="issueType" value="Incorrect answer key" class="text-light-primary focus:ring-light-primary"><span>Incorrect answer key</span></label>
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer"><input type="radio" name="issueType" value="Missing or incorrect options" class="text-light-primary focus:ring-light-primary"><span>Missing / incorrect options</span></label>
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer"><input type="radio" name="issueType" value="Translation error" class="text-light-primary focus:ring-light-primary"><span>Translation error</span></label>
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer"><input type="radio" name="issueType" value="Missing image or diagram" class="text-light-primary focus:ring-light-primary"><span>Missing image / diagram</span></label>
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer"><input type="radio" name="issueType" value="Other issue" class="text-light-primary focus:ring-light-primary"><span>Other issue</span></label>
+            </div>
+          </div>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md">Additional Details (Optional)</span>
+            <textarea rows="3" placeholder="Provide the reference source or describe the correction..." class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-body-md p-3"></textarea>
+          </label>
+          <div id="report-success-msg" hidden class="p-3 rounded-lg bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container text-body-sm">
+            Thank you. Your report has been logged for editorial review.
+          </div>
+          <div class="flex items-center justify-end gap-3">
+            <button id="cancel-report-btn" type="button" class="px-5 py-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Close</button>
+            <button id="submit-report-btn" type="submit" class="px-6 py-2 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">Submit Report</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Shared Footer -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div class="flex flex-col gap-2"><span class="font-headline text-title-lg">ExamThala</span><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Independent Indian government examination information and preparation platform.</p></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">Examinations</h3><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">TNPSC &amp; State PSCs</a><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">UPSC &amp; SSC</a></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">Preparation</h3><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Mock Test Engine</a><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Syllabus &amp; PYQs</a></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">Contact &amp; Legal</h3><span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">support@examthala.in</span><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Privacy Policy &amp; Disclaimer</a></div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      themeBtn.addEventListener('click', function () {
+        const d = !root.classList.contains('dark');
+        root.classList.toggle('dark', d);
+        themeIcon.textContent = d ? 'light_mode' : 'dark_mode';
+      });
+
+      const tabOverview = document.getElementById('tab-overview-btn');
+      const tabReview = document.getElementById('tab-review-btn');
+      const panelOverview = document.getElementById('panel-overview');
+      const panelReview = document.getElementById('panel-review');
+
+      function switchTab(showReview) {
+        panelOverview.hidden = showReview;
+        panelReview.hidden = !showReview;
+        tabOverview.setAttribute('aria-selected', String(!showReview));
+        tabReview.setAttribute('aria-selected', String(showReview));
+        const activeCls = ['bg-light-primary', 'text-light-on-primary', 'dark:bg-dark-primary', 'dark:text-dark-on-primary'];
+        const inactiveCls = ['text-light-on-surface', 'dark:text-dark-on-surface'];
+        if (showReview) {
+          tabReview.classList.add.apply(tabReview.classList, activeCls);
+          tabReview.classList.remove.apply(tabReview.classList, inactiveCls);
+          tabOverview.classList.remove.apply(tabOverview.classList, activeCls);
+          tabOverview.classList.add.apply(tabOverview.classList, inactiveCls);
+        } else {
+          tabOverview.classList.add.apply(tabOverview.classList, activeCls);
+          tabOverview.classList.remove.apply(tabOverview.classList, inactiveCls);
+          tabReview.classList.remove.apply(tabReview.classList, activeCls);
+          tabReview.classList.add.apply(tabReview.classList, inactiveCls);
+        }
+      }
+      tabOverview.addEventListener('click', function () { switchTab(false); });
+      tabReview.addEventListener('click', function () { switchTab(true); });
+
+      document.querySelectorAll('.review-filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const f = btn.getAttribute('data-filter');
+          document.querySelectorAll('.review-filter-btn').forEach(function (b) {
+            const active = b === btn;
+            b.className = active
+              ? 'review-filter-btn px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md'
+              : 'review-filter-btn px-4 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md';
+          });
+          document.querySelectorAll('#review-cards-list article').forEach(function (card) {
+            card.hidden = f !== 'all' && card.getAttribute('data-status') !== f;
+          });
+        });
+      });
+
+      const reportModal = document.getElementById('report-modal');
+      const reportQLabel = document.getElementById('report-q-label');
+      const reportSuccess = document.getElementById('report-success-msg');
+      document.querySelectorAll('.report-issue-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          reportQLabel.textContent = 'Q. ' + btn.getAttribute('data-qnum');
+          reportSuccess.hidden = true;
+          reportModal.hidden = false;
+        });
+      });
+      document.getElementById('cancel-report-btn').addEventListener('click', function () {
+        reportModal.hidden = true;
+      });
+      document.getElementById('report-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        reportSuccess.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

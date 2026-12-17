@@ -1,0 +1,375 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — ExamThala Admin Console</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#F5F1E8',
+        'soft-ivory': '#FAF7F0',
+        'natural-beige': '#E8E0D0',
+        'deep-forest': '#051F20',
+        'midnight-green': '#0B2B26',
+        'forest-green': '#163832',
+        'emerald-forest': '#235347',
+        'sage-green': '#8EB69B',
+        'soft-mint': '#DAF1DE',
+        'midnight-black': '#0A0A0A',
+        'charcoal-black': '#141414',
+        'success': '#1B6B44',
+        'on-success': '#FFFFFF',
+        'success-container': '#DAF1DE',
+        'on-success-container': '#0B2B26',
+        'warning': '#A15C07',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#451A03',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#450A0A',
+        'info': '#1E5670',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#163832',
+        'light-on-primary': '#FAF7F0',
+        'light-primary-hover': '#235347',
+        'light-primary-container': '#DAF1DE',
+        'light-on-primary-container': '#051F20',
+        'light-secondary': '#235347',
+        'light-on-secondary': '#FAF7F0',
+        'light-surface': '#F5F1E8',
+        'light-on-surface': '#051F20',
+        'light-surface-container-lowest': '#FAF7F0',
+        'light-surface-container-low': '#EFE9DC',
+        'light-surface-container': '#E8E0D0',
+        'light-surface-container-high': '#DFD5C2',
+        'light-on-surface-variant': '#3D4F49',
+        'light-outline': '#7A7364',
+        'light-outline-variant': '#E8E0D0',
+        'dark-primary': '#8EB69B',
+        'dark-on-primary': '#051F20',
+        'dark-primary-hover': '#A5C8B0',
+        'dark-primary-container': '#163832',
+        'dark-on-primary-container': '#DAF1DE',
+        'dark-secondary': '#8EB69B',
+        'dark-on-secondary': '#051F20',
+        'dark-surface': '#0A0A0A',
+        'dark-on-surface': '#F5F1E8',
+        'dark-surface-container-lowest': '#141414',
+        'dark-surface-container-low': '#1A1D1B',
+        'dark-surface-container': '#1F2421',
+        'dark-surface-container-high': '#282E2A',
+        'dark-on-surface-variant': '#B4C2B9',
+        'dark-outline': '#6E7B73',
+        'dark-outline-variant': '#262D29',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-success': '#6EE7B7',
+        'dark-on-success': '#051F20',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'tamil': ['"Noto Sans Tamil"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'tamil-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'tamil-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] grid grid-cols-1 lg:grid-cols-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Column: Login Form -->
+    <main class="lg:col-span-6 flex flex-col justify-between p-gutter-lg md:p-gutter-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant">
+      <!-- Top Bar: Brand + Theme Switcher -->
+      <header class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-headline text-headline-sm">
+            <span data-design-text-token="headline-sm">ET</span>
+          </div>
+          <div>
+            <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface block" data-design-text-token="headline-sm">ExamThala</span>
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Admin Console</span>
+          </div>
+        </div>
+
+        <button id="login-theme-btn" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Switch light and dark theme" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change">
+          <span id="login-theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span id="login-theme-label" class="font-label text-label-sm" data-design-text-token="label-sm">Dark</span>
+        </button>
+      </header>
+
+      <!-- Center Form Card -->
+      <div class="w-full max-w-md mx-auto my-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="inline-flex items-center gap-gutter-xs self-start px-gutter-sm py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">admin_panel_settings</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Internal Content Management</span>
+          </div>
+          <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-gutter-xs" data-design-text-token="headline-lg">Administrator Sign In</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Sign in with your authorized ExamThala staff credentials to manage examinations, notifications, and mock tests.</p>
+        </div>
+
+        <!-- Preview State Switcher (for inspecting validation, invalid, and loading states) -->
+        <div class="flex flex-wrap items-center gap-gutter-xs p-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant px-gutter-xs" data-design-text-token="label-sm">State:</span>
+          <button type="button" data-state="default" class="state-pill px-gutter-sm py-1 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">Default</button>
+          <button type="button" data-state="required" class="state-pill px-gutter-sm py-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm">Required</button>
+          <button type="button" data-state="invalid" class="state-pill px-gutter-sm py-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm">Invalid</button>
+          <button type="button" data-state="loading" class="state-pill px-gutter-sm py-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-sm">Loading</button>
+        </div>
+
+        <!-- Invalid Credentials Alert -->
+        <div id="invalid-alert" hidden role="alert" class="rounded border border-error/40 bg-error-container text-on-error-container px-gutter-md py-gutter-sm flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <div>
+            <p class="font-label text-label-md" data-design-text-token="label-md">Invalid administrator credentials</p>
+            <p class="font-body text-body-sm" data-design-text-token="body-sm">The email or password you entered does not match an active ExamThala staff account.</p>
+          </div>
+        </div>
+
+        <form id="admin-login-form" class="flex flex-col gap-gutter-md" novalidate>
+          <!-- Email Input -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Email Address</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">mail</span>
+              <input id="login-email" type="email" value="admini@examthala.in" placeholder="name@examthala.in" inputmode="email" autocomplete="username" required class="w-full pl-10 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body text-body-md placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change">
+            </div>
+            <span id="email-error" hidden role="alert" class="font-body text-body-sm text-error dark:text-dark-error flex items-center gap-gutter-xs" data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              Administrator email address is required.
+            </span>
+          </label>
+
+          <!-- Password Input -->
+          <div data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs">
+            <label for="login-password" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Password</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">lock</span>
+              <input id="login-password" type="password" value="••••••••••••" placeholder="Enter your password" autocomplete="current-password" required class="w-full pl-10 pr-10 py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body text-body-md placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change">
+              <button id="toggle-password-btn" type="button" aria-label="Show password" class="absolute right-3 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+                <span id="password-eye-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span id="password-error" hidden role="alert" class="font-body text-body-sm text-error dark:text-dark-error flex items-center gap-gutter-xs" data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              Password is required to sign in.
+            </span>
+          </div>
+
+          <!-- Sign In Button -->
+          <button id="signin-btn" type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="mt-gutter-xs w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary disabled:opacity-60 disabled:cursor-not-allowed">
+            <span id="signin-spinner" hidden class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
+            <span id="signin-label" class="font-label text-label-lg" data-design-text-token="label-lg">Sign In</span>
+          </button>
+        </form>
+
+        <!-- Restricted Administrative Access Notice -->
+        <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary shrink-0 mt-0.5" aria-hidden="true">shield_lock</span>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+            Restricted administrative access. All login attempts and content changes are recorded in the ExamThala audit log. Public registration and external social sign-in are disabled.
+          </p>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <footer class="flex items-center justify-between text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-body-sm">
+        <span data-design-text-token="body-sm">ExamThala Internal CMS</span>
+        <span class="font-tamil text-tamil-sm" data-design-text-token="tamil-sm">தேர்வுத்தள நிர்வாகம்</span>
+      </footer>
+    </main>
+
+    <!-- Right Column: Minimal Abstract Forest-Green Graphics -->
+    <aside aria-label="ExamThala Visual Identity" class="lg:col-span-6 relative overflow-hidden bg-deep-forest text-soft-ivory flex flex-col justify-between p-gutter-xl">
+      <!-- Minimal Abstract Forest-Green Layered SVG Geometry -->
+      <svg viewBox="0 0 640 800" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+        <rect width="640" height="800" fill="#051F20"></rect>
+        <path d="M0,480 C160,420 260,540 420,460 C520,410 580,360 640,390 L640,800 L0,800 Z" fill="#0B2B26"></path>
+        <path d="M0,580 C180,530 300,630 470,550 C560,505 600,480 640,510 L640,800 L0,800 Z" fill="#163832"></path>
+        <path d="M0,690 C200,650 360,720 640,630 L640,800 L0,800 Z" fill="#235347"></path>
+        <circle cx="490" cy="180" r="140" fill="#0B2B26"></circle>
+        <circle cx="490" cy="180" r="96" fill="#163832"></circle>
+        <circle cx="490" cy="180" r="48" fill="#8EB69B" fill-opacity="0.22"></circle>
+      </svg>
+
+      <div class="relative z-10 flex items-center justify-between">
+        <span class="px-gutter-sm py-1 rounded-full border border-sage-green/30 bg-midnight-green text-soft-mint font-label text-label-sm" data-design-text-token="label-sm">TNPSC • UPSC • SSC • Banking</span>
+      </div>
+
+      <div class="relative z-10 max-w-md flex flex-col gap-gutter-md my-auto py-gutter-xl">
+        <h2 class="font-display text-display-lg-mobile md:text-display-lg text-soft-ivory" data-design-text-token="display-lg">Precision editorial control for government exam prep.</h2>
+        <p class="font-body text-body-lg text-soft-mint/90" data-design-text-token="body-lg">
+          Manage official notifications, bilingual Tamil &amp; English syllabi, PDF question extraction, and verified mock tests from one unified console.
+        </p>
+      </div>
+
+      <div class="relative z-10 flex items-center gap-gutter-md text-soft-mint font-body text-body-sm">
+        <span data-design-text-token="body-sm">ExamThala Editorial Operations</span>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('login-theme-btn');
+      const themeIcon = document.getElementById('login-theme-icon');
+      const themeLabel = document.getElementById('login-theme-label');
+
+      themeBtn.addEventListener('click', () => {
+        const isDark = html.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        themeLabel.textContent = isDark ? 'Light' : 'Dark';
+      });
+
+      const pwdInput = document.getElementById('login-password');
+      const togglePwdBtn = document.getElementById('toggle-password-btn');
+      const pwdEyeIcon = document.getElementById('password-eye-icon');
+      togglePwdBtn.addEventListener('click', () => {
+        const isHidden = pwdInput.type === 'password';
+        pwdInput.type = isHidden ? 'text' : 'password';
+        pwdEyeIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+        togglePwdBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      });
+
+      const emailInput = document.getElementById('login-email');
+      const emailErr = document.getElementById('email-error');
+      const pwdErr = document.getElementById('password-error');
+      const invalidAlert = document.getElementById('invalid-alert');
+      const signinBtn = document.getElementById('signin-btn');
+      const signinSpinner = document.getElementById('signin-spinner');
+      const signinLabel = document.getElementById('signin-label');
+      const statePills = document.querySelectorAll('.state-pill');
+
+      function applyState(state) {
+        emailErr.hidden = true;
+        pwdErr.hidden = true;
+        invalidAlert.hidden = true;
+        signinSpinner.hidden = true;
+        signinBtn.disabled = false;
+        signinLabel.textContent = 'Sign In';
+        emailInput.classList.remove('border-error');
+        pwdInput.classList.remove('border-error');
+
+        statePills.forEach((p) => {
+          const active = p.getAttribute('data-state') === state;
+          p.classList.toggle('bg-light-primary', active);
+          p.classList.toggle('dark:bg-dark-primary', active);
+          p.classList.toggle('text-light-on-primary', active);
+          p.classList.toggle('dark:text-dark-on-primary', active);
+          p.classList.toggle('text-light-on-surface-variant', !active);
+          p.classList.toggle('dark:text-dark-on-surface-variant', !active);
+        });
+
+        if (state === 'required') {
+          emailInput.value = '';
+          pwdInput.value = '';
+          emailErr.hidden = false;
+          pwdErr.hidden = false;
+          emailInput.classList.add('border-error');
+          pwdInput.classList.add('border-error');
+        } else if (state === 'invalid') {
+          emailInput.value = 'admini@examthala.in';
+          pwdInput.value = 'wrongpassword';
+          invalidAlert.hidden = false;
+        } else if (state === 'loading') {
+          emailInput.value = 'admini@examthala.in';
+          pwdInput.value = '••••••••••••';
+          signinSpinner.hidden = false;
+          signinBtn.disabled = true;
+          signinLabel.textContent = 'Signing In...';
+        } else {
+          emailInput.value = 'admini@examthala.in';
+          pwdInput.value = '••••••••••••';
+        }
+      }
+
+      statePills.forEach((pill) => {
+        pill.addEventListener('click', () => applyState(pill.getAttribute('data-state')));
+      });
+
+      document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!emailInput.value.trim() || !pwdInput.value.trim()) {
+          applyState('required');
+        } else {
+          applyState('loading');
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

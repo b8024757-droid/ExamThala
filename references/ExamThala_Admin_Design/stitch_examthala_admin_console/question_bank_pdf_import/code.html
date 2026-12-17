@@ -1,0 +1,561 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Question Bank &amp; PDF Import — ExamThala Admin Console</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#F5F1E8',
+        'soft-ivory': '#FAF7F0',
+        'natural-beige': '#E8E0D0',
+        'deep-forest': '#051F20',
+        'midnight-green': '#0B2B26',
+        'forest-green': '#163832',
+        'emerald-forest': '#235347',
+        'sage-green': '#8EB69B',
+        'soft-mint': '#DAF1DE',
+        'midnight-black': '#0A0A0A',
+        'charcoal-black': '#141414',
+        'success': '#1B6B44',
+        'on-success': '#FFFFFF',
+        'success-container': '#DAF1DE',
+        'on-success-container': '#0B2B26',
+        'warning': '#A15C07',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#451A03',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#450A0A',
+        'info': '#1E5670',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#163832',
+        'light-on-primary': '#FAF7F0',
+        'light-primary-hover': '#235347',
+        'light-primary-container': '#DAF1DE',
+        'light-on-primary-container': '#051F20',
+        'light-secondary': '#235347',
+        'light-on-secondary': '#FAF7F0',
+        'light-surface': '#F5F1E8',
+        'light-on-surface': '#051F20',
+        'light-surface-container-lowest': '#FAF7F0',
+        'light-surface-container-low': '#EFE9DC',
+        'light-surface-container': '#E8E0D0',
+        'light-surface-container-high': '#DFD5C2',
+        'light-on-surface-variant': '#3D4F49',
+        'light-outline': '#7A7364',
+        'light-outline-variant': '#E8E0D0',
+        'dark-primary': '#8EB69B',
+        'dark-on-primary': '#051F20',
+        'dark-primary-hover': '#A5C8B0',
+        'dark-primary-container': '#163832',
+        'dark-on-primary-container': '#DAF1DE',
+        'dark-secondary': '#8EB69B',
+        'dark-on-secondary': '#051F20',
+        'dark-surface': '#0A0A0A',
+        'dark-on-surface': '#F5F1E8',
+        'dark-surface-container-lowest': '#141414',
+        'dark-surface-container-low': '#1A1D1B',
+        'dark-surface-container': '#1F2421',
+        'dark-surface-container-high': '#282E2A',
+        'dark-on-surface-variant': '#B4C2B9',
+        'dark-outline': '#6E7B73',
+        'dark-outline-variant': '#262D29',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-success': '#6EE7B7',
+        'dark-on-success': '#051F20',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'tamil': ['"Noto Sans Tamil"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'tamil-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'tamil-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="app-sidebar" aria-label="Primary Navigation" class="w-64 shrink-0 min-h-[1024px] border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest hidden lg:flex flex-col justify-between transition-colors duration-state-change" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-16 px-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-headline text-headline-sm shrink-0"><span data-design-text-token="headline-sm">ET</span></div>
+          <div class="sidebar-label overflow-hidden"><span class="font-headline text-headline-sm block" data-design-text-token="headline-sm">ExamThala</span><span class="font-label text-label-sm text-light-on-surface-variant block" data-design-text-token="label-sm">Admin Console</span></div>
+        </div>
+        <nav class="p-gutter-sm flex flex-col gap-gutter-md">
+          <div>
+            <p class="sidebar-label px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-variant" data-design-text-token="label-sm">Overview</p>
+            <a href="../dashboard-overview/DashboardOverview.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">dashboard</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Dashboard</span></a>
+          </div>
+          <div>
+            <p class="sidebar-label px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-variant" data-design-text-token="label-sm">Examination Management</p>
+            <ul class="flex flex-col gap-0.5">
+              <li><a href="../exam-management/ExamManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">school</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Exams</span></a></li>
+              <li><a href="../notification-management/NotificationManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">campaign</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Notifications</span></a></li>
+              <li><a href="../category-management/CategoryManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">category</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Categories</span></a></li>
+              <li><a href="../recruiting-body-management/RecruitingBodyManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">account_balance</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Recruiting Bodies</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-label px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-variant" data-design-text-token="label-sm">Study &amp; Content</p>
+            <ul class="flex flex-col gap-0.5">
+              <li><a href="../syllabus-exam-pattern/SyllabusExamPattern.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">menu_book</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Syllabus &amp; Exam Pattern</span></a></li>
+              <li><a href="../study-resource-management/StudyResourceManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">library_books</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Study Resources</span></a></li>
+              <li><a href="../preparation-roadmap-management/PreparationRoadmapManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">route</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Preparation Roadmaps</span></a></li>
+              <li><a href="../strategy-cutoff-management/StrategyCutoffManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">insights</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Strategies &amp; Cutoffs</span></a></li>
+              <li><a href="../current-affairs-management/CurrentAffairsManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">newspaper</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Current Affairs</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-label px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-variant" data-design-text-token="label-sm">Mock Test Engine</p>
+            <ul class="flex flex-col gap-0.5">
+              <li><a href="../mock-test-management/MockTestManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">quiz</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Mock Test Management</span></a></li>
+              <li><a href="QuestionBankPdfImport.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">picture_as_pdf</span><span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Question Bank &amp; PDF Import</span></a></li>
+              <li><a href="../mock-test-results-analytics/MockTestResultsAnalytics.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">bar_chart</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Results &amp; Analytics</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-label px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-variant" data-design-text-token="label-sm">Administration</p>
+            <ul class="flex flex-col gap-0.5">
+              <li><a href="#top" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">fact_check</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Content Review &amp; Approval</span></a></li>
+              <li><a href="#top" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">manage_accounts</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Users &amp; Roles</span></a></li>
+              <li><a href="#top" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">history</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Audit Logs</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="sidebar-label px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-variant" data-design-text-token="label-sm">Website Management</p>
+            <ul class="flex flex-col gap-0.5">
+              <li><a href="#top" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">travel_explore</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">SEO Management</span></a></li>
+              <li><a href="#top" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">ads_click</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Advertisement Management</span></a></li>
+              <li><a href="#top" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">settings</span><span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Website Settings</span></a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <div class="p-gutter-md border-t border-light-outline-variant sidebar-label"><p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Illustrative Admin Data</p></div>
+    </aside>
+
+    <div id="top" class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-30 h-16 border-b border-light-outline-variant bg-light-surface-container-lowest px-gutter-md md:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="sidebar-toggle-btn" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Toggle navigation sidebar" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px]">menu</span></button>
+          <nav aria-label="Breadcrumb" class="hidden sm:flex items-center gap-gutter-xs font-body text-body-sm truncate">
+            <span class="text-light-on-surface-variant" data-design-text-token="body-sm">ExamThala Admin</span>
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            <span class="text-light-on-surface-variant" data-design-text-token="body-sm">Mock Test Engine</span>
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Question Bank &amp; PDF Import</span>
+          </nav>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative hidden md:block w-72"><span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span><input type="search" placeholder="Search questions, PDFs, or issues..." class="w-full pl-9 pr-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"></div>
+          <button type="button" aria-label="Open notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error"></span></button>
+          <button id="dash-theme-btn" type="button" aria-label="Toggle theme" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest"><span id="dash-theme-icon" class="material-symbols-outlined text-[20px]">dark_mode</span></button>
+          <button type="button" class="inline-flex items-center gap-gutter-xs pl-1.5 pr-gutter-sm py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest"><span class="w-7 h-7 rounded bg-light-primary text-light-on-primary flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">AD</span><span class="hidden sm:inline font-label text-label-md" data-design-text-token="label-md">Admini</span><span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">expand_more</span></button>
+        </div>
+      </header>
+
+      <main class="max-w-[1440px] w-full mx-auto p-gutter-md md:p-gutter-lg pb-24 flex flex-col gap-gutter-lg">
+        <!-- Page Heading -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Question Bank &amp; PDF Import</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Manage verified questions, extract PDF papers, and manually assign every correct answer before publication.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="add-question-btn" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-primary text-light-primary bg-light-surface-container-lowest hover:bg-light-surface-container-low whitespace-nowrap">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_square</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Add Question</span>
+            </button>
+            <button id="import-pdf-btn" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-hover whitespace-nowrap">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Import PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Module Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-xs" role="tablist" aria-label="Question Management Sections">
+            <button type="button" data-tab="bank" class="module-tab px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">Question Bank (12,480)</button>
+            <button type="button" data-tab="pdf" class="module-tab px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">PDF Imports (Verification)</button>
+            <button type="button" data-tab="issues" class="module-tab px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">Question Issue Reports (14)</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <button type="button" data-stage="1" class="pdf-stage-pill px-gutter-sm py-1 rounded border border-light-outline-variant font-label text-label-sm" data-design-text-token="label-sm">1. Upload</button>
+            <button type="button" data-stage="2" class="pdf-stage-pill px-gutter-sm py-1 rounded border border-light-outline-variant font-label text-label-sm" data-design-text-token="label-sm">2. Extract</button>
+            <button type="button" data-stage="3" class="pdf-stage-pill px-gutter-sm py-1 rounded bg-light-primary-container text-light-on-primary-container border border-light-primary font-label text-label-sm" data-design-text-token="label-sm">3. Side-by-Side Verify</button>
+            <button type="button" data-stage="4" class="pdf-stage-pill px-gutter-sm py-1 rounded border border-light-outline-variant font-label text-label-sm" data-design-text-token="label-sm">4. Summary</button>
+          </div>
+        </div>
+
+        <!-- TAB 2 (DEFAULT ACTIVE): PDF IMPORTS WORKFLOW -->
+        <section id="tab-pdf" class="flex flex-col gap-gutter-md">
+          <!-- Stage 3: Side-by-Side Verification Workspace (Prioritized) -->
+          <div id="pdf-stage-3" class="flex flex-col gap-gutter-md">
+            <!-- Persistent Verification Progress Bar -->
+            <div class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex flex-wrap items-center gap-gutter-sm min-w-0">
+                  <span class="font-headline text-headline-sm break-all" data-design-text-token="headline-sm">TNPSC_Group2_2025_GS_Paper.pdf</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm tabular-nums whitespace-nowrap" data-design-text-token="label-sm">45 of 100 questions verified</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">45 Verified</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">52 Missing Answer</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">4 Extraction Errors</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">3 Duplicates</span>
+                </div>
+              </div>
+              <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full w-[45%] bg-light-primary rounded-full"></div></div>
+              <!-- Question Navigation Strip -->
+              <div class="flex flex-wrap items-center gap-1.5 pt-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant mr-1" data-design-text-token="label-sm">Jump:</span>
+                <button type="button" class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Q44</button>
+                <button type="button" class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Q45</button>
+                <button type="button" class="px-2 py-0.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Q46</button>
+                <button type="button" class="px-2 py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Q47</button>
+                <button type="button" class="px-2 py-0.5 rounded bg-error-container text-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Q48</button>
+                <button type="button" class="px-2 py-0.5 rounded bg-info-container text-on-info-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Q49</button>
+                <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Q50</button>
+              </div>
+            </div>
+
+            <!-- Split-Screen Side-by-Side Verification Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+              <!-- Left Panel: Original PDF Preview -->
+              <section aria-label="Original PDF Preview" class="lg:col-span-5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col overflow-hidden">
+                <div class="px-gutter-md py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-xs">
+                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">picture_as_pdf</span>
+                    <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">Page 4 of 24</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" aria-label="Previous PDF page" class="p-1 rounded border border-light-outline-variant bg-light-surface-container-lowest"><span class="material-symbols-outlined text-[16px]">chevron_left</span></button>
+                    <button type="button" aria-label="Next PDF page" class="p-1 rounded border border-light-outline-variant bg-light-surface-container-lowest"><span class="material-symbols-outlined text-[16px]">chevron_right</span></button>
+                    <button type="button" aria-label="Zoom out" class="p-1 rounded border border-light-outline-variant bg-light-surface-container-lowest"><span class="material-symbols-outlined text-[16px]">zoom_out</span></button>
+                    <span class="px-1.5 font-label text-label-sm tabular-nums" data-design-text-token="label-sm">100%</span>
+                    <button type="button" aria-label="Zoom in" class="p-1 rounded border border-light-outline-variant bg-light-surface-container-lowest"><span class="material-symbols-outlined text-[16px]">zoom_in</span></button>
+                  </div>
+                </div>
+                <!-- Simulated Original PDF Document Canvas -->
+                <div class="p-gutter-md bg-light-surface-container flex-1 flex flex-col gap-gutter-md">
+                  <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm">
+                    <div class="flex items-center justify-between border-b border-light-outline-variant pb-gutter-xs">
+                      <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Location: Page 4 • Column B • Q.46</span>
+                      <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Source Match</span>
+                    </div>
+                    <div class="p-gutter-sm rounded border border-light-primary bg-light-primary-container/40 flex flex-col gap-1">
+                      <p class="font-body text-body-sm" data-design-text-token="body-sm">46. Consider the following statements regarding the Sangam Age:</p>
+                      <p class="font-tamil text-tamil-sm text-light-on-surface-variant" data-design-text-token="tamil-sm">46. சங்க காலம் தொடர்பான பின்வரும் கூற்றுகளைக் கருத்தில் கொள்க:</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">(A) Puhar was the chief port of the Cholas.</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">(B) Korkai was the famous pearl-fishing port of Pandyas.</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">(C) Both (A) and (B) are correct.</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">(D) Neither (A) nor (B) is correct.</p>
+                    </div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">47. Which Constitutional Amendment introduced the 11th Fundamental Duty? ...</p>
+                  </div>
+                  <!-- Page Thumbnails Strip -->
+                  <div class="flex items-center gap-gutter-xs overflow-x-auto pt-gutter-xs">
+                    <button type="button" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm tabular-nums" data-design-text-token="label-sm">P.2</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm tabular-nums" data-design-text-token="label-sm">P.3</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded border border-light-primary bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums" data-design-text-token="label-sm">P.4</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm tabular-nums" data-design-text-token="label-sm">P.5</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Right Panel: Extracted Question & Mandatory Manual Answer Verification -->
+              <section aria-label="Extracted Question Verification" class="lg:col-span-7 rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col justify-between">
+                <div class="p-gutter-md flex flex-col gap-gutter-md">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
+                    <div class="flex items-center gap-gutter-sm">
+                      <h2 class="font-headline text-headline-sm tabular-nums" data-design-text-token="headline-sm">Extracted Question #46</h2>
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Answer Not Assigned</span>
+                    </div>
+                    <span class="px-gutter-sm py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm" data-design-text-token="label-sm">Possible Duplicate (88%)</span>
+                  </div>
+
+                  <!-- Editable Bilingual Question Text -->
+                  <div class="flex flex-col gap-gutter-xs">
+                    <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Question Text (English)</span><textarea rows="2" class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm">Consider the following statements regarding the Sangam Age:</textarea></label>
+                    <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Question Text (Tamil)</span><textarea rows="2" class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-tamil text-tamil-sm">சங்க காலம் தொடர்பான பின்வரும் கூற்றுகளைக் கருத்தில் கொள்க:</textarea></label>
+                  </div>
+
+                  <!-- Editable Options + Mandatory Manual Correct Answer Selection (None Pre-selected) -->
+                  <div class="flex flex-col gap-gutter-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="font-label text-label-md" data-design-text-token="label-md">Answer Options — Select Correct Answer Manually *</span>
+                      <span class="font-body text-body-sm text-warning" data-design-text-token="body-sm">No answer pre-selected</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
+                      <div class="flex items-center gap-gutter-xs p-2 rounded border border-light-outline-variant bg-light-surface"><input type="radio" name="pdf_q46_ans" aria-label="Mark Option A correct" class="text-light-primary"><input type="text" value="A) Puhar was the chief port of the Cholas." class="w-full bg-transparent border-0 p-0 font-body text-body-sm focus:ring-0"></div>
+                      <div class="flex items-center gap-gutter-xs p-2 rounded border border-light-outline-variant bg-light-surface"><input type="radio" name="pdf_q46_ans" aria-label="Mark Option B correct" class="text-light-primary"><input type="text" value="B) Korkai was the famous pearl-fishing port of Pandyas." class="w-full bg-transparent border-0 p-0 font-body text-body-sm focus:ring-0"></div>
+                      <div class="flex items-center gap-gutter-xs p-2 rounded border border-light-outline-variant bg-light-surface"><input type="radio" name="pdf_q46_ans" aria-label="Mark Option C correct" class="text-light-primary"><input type="text" value="C) Both (A) and (B) are correct." class="w-full bg-transparent border-0 p-0 font-body text-body-sm focus:ring-0"></div>
+                      <div class="flex items-center gap-gutter-xs p-2 rounded border border-light-outline-variant bg-light-surface"><input type="radio" name="pdf_q46_ans" aria-label="Mark Option D correct" class="text-light-primary"><input type="text" value="D) Neither (A) nor (B) is correct." class="w-full bg-transparent border-0 p-0 font-body text-body-sm focus:ring-0"></div>
+                    </div>
+                  </div>
+
+                  <!-- Metadata & Optional Explanation -->
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+                    <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Subject</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>Unit VIII: Tamil Heritage</option><option>Indian History</option></select></label>
+                    <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Topic</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>Sangam Literature &amp; Ports</option></select></label>
+                    <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Difficulty</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>Moderate</option><option>Easy</option><option>Hard</option></select></label>
+                  </div>
+                  <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Answer Explanation (Optional)</span><input type="text" placeholder="Add brief factual explanation for students after submission..." class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"></label>
+                </div>
+
+                <!-- Verification Action Bar -->
+                <div class="px-gutter-md py-gutter-sm border-t border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-xs">
+                    <button type="button" class="px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm" data-design-text-token="label-sm">Previous</button>
+                    <button type="button" class="px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm" data-design-text-token="label-sm">Next</button>
+                    <button id="delete-invalid-q-btn" type="button" class="px-gutter-sm py-1.5 rounded border border-error/40 text-error bg-light-surface-container-lowest font-label text-label-sm" data-design-text-token="label-sm">Delete Invalid</button>
+                  </div>
+                  <div class="flex items-center gap-gutter-sm">
+                    <button type="button" class="px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md" data-design-text-token="label-md">Skip for Later</button>
+                    <button id="save-next-q-btn" type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">Save &amp; Next</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Stage 1: Upload (Switchable) -->
+          <div id="pdf-stage-1" hidden class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Stage 1 — Upload Question Paper PDF</h2>
+            <div class="rounded border border-dashed border-light-outline p-gutter-xl bg-light-surface flex flex-col items-center text-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[32px] text-light-primary" aria-hidden="true">upload_file</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Drag &amp; drop official or practice question paper PDF (Max 25 MB)</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Do not upload separate answer key PDFs. Correct answers are assigned manually in Stage 3.</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Examination</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>TNPSC Group II</option></select></label>
+              <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Subject</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>General Studies</option></select></label>
+              <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Language</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>Bilingual (EN/TA)</option></select></label>
+            </div>
+            <label class="flex items-center gap-gutter-sm font-body text-body-sm"><input type="checkbox" checked class="rounded border-light-outline text-light-primary"><span data-design-text-token="body-sm">I confirm source attribution and copyright permission for internal ExamThala mock test authoring.</span></label>
+          </div>
+
+          <!-- Stage 2: Question Extraction (Switchable) -->
+          <div id="pdf-stage-2" hidden class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Stage 2 — Question &amp; Option Extraction</h2>
+              <div class="flex items-center gap-gutter-xs"><button type="button" class="px-gutter-sm py-1 rounded border border-light-outline-variant font-label text-label-sm" data-design-text-token="label-sm">Cancel</button><button type="button" class="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm" data-design-text-token="label-sm">Retry</button></div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full w-4/5 bg-light-primary rounded-full"></div></div>
+            <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Processed 19 of 24 pages • 82 questions detected • Scanned PDF OCR active on Pages 14–16 • 0 answers auto-selected</p>
+          </div>
+
+          <!-- Stage 4: Import Summary (Switchable) -->
+          <div id="pdf-stage-4" hidden class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Stage 4 — Import Summary</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
+              <div class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface"><span class="font-label text-label-sm text-light-on-surface-variant block" data-design-text-token="label-sm">Total Extracted</span><span class="font-headline text-headline-sm tabular-nums" data-design-text-token="headline-sm">100</span></div>
+              <div class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface"><span class="font-label text-label-sm text-success block" data-design-text-token="label-sm">Verified &amp; Eligible</span><span class="font-headline text-headline-sm tabular-nums" data-design-text-token="headline-sm">45</span></div>
+              <div class="p-gutter-sm rounded border border-warning/40 bg-warning-container"><span class="font-label text-label-sm text-on-warning-container block" data-design-text-token="label-sm">Missing Answers (Blocked)</span><span class="font-headline text-headline-sm tabular-nums" data-design-text-token="headline-sm">52</span></div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-gutter-sm">
+              <button type="button" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant font-label text-label-md" data-design-text-token="label-md">Save as Draft</button>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded border border-light-primary text-light-primary font-label text-label-md" data-design-text-token="label-md">Add Verified to Question Bank</button>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">Add Verified to Mock Test</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 1: QUESTION BANK -->
+        <section id="tab-bank" hidden class="flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Total Questions</span><p class="font-display text-display-lg-mobile tabular-nums" data-design-text-token="display-lg-mobile">12,480</p></article>
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Verified Questions</span><p class="font-display text-display-lg-mobile tabular-nums" data-design-text-token="display-lg-mobile">10,920</p></article>
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Awaiting Answers</span><p class="font-display text-display-lg-mobile tabular-nums" data-design-text-token="display-lg-mobile">1,140</p></article>
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Requires Review</span><p class="font-display text-display-lg-mobile tabular-nums" data-design-text-token="display-lg-mobile">420</p></article>
+          </div>
+          <div class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden">
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="overflow-x-auto rounded">
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="border-b border-light-outline-variant bg-light-surface-container-low"><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md" data-design-text-token="label-md">Question Preview</th><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md" data-design-text-token="label-md">Answer Status</th><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md" data-design-text-token="label-md">Source</th><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md" data-design-text-token="label-md">Used</th><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-right" data-design-text-token="label-md">Actions</th></tr></thead>
+                <tbody class="divide-y divide-light-outline-variant">
+                  <tr>
+                    <td class="px-gutter-md py-gutter-sm"><span class="font-body text-body-md block" data-design-text-token="body-md">Which Article deals with the Uniform Civil Code?</span><span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Indian Polity • Bilingual • Moderate</span></td>
+                    <td class="px-gutter-md py-gutter-sm"><span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Verified (B)</span></td>
+                    <td class="px-gutter-md py-gutter-sm font-body text-body-sm" data-design-text-token="body-sm">Manual</td>
+                    <td class="px-gutter-md py-gutter-sm font-body text-body-sm tabular-nums" data-design-text-token="body-sm">18 tests</td>
+                    <td class="px-gutter-md py-gutter-sm text-right"><button type="button" class="open-editor-btn p-1.5 rounded hover:bg-light-surface-container-low text-light-primary" aria-label="Edit question"><span class="material-symbols-outlined text-[18px]">edit</span></button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: QUESTION ISSUE REPORTS -->
+        <section id="tab-issues" hidden class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="overflow-x-auto rounded">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-light-outline-variant bg-light-surface-container-low"><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md" data-design-text-token="label-md">Reported Question</th><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md" data-design-text-token="label-md">Mock Test &amp; Version</th><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md" data-design-text-token="label-md">Category</th><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md" data-design-text-token="label-md">Status</th><th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-right" data-design-text-token="label-md">Actions</th></tr></thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr>
+                  <td class="px-gutter-md py-gutter-sm"><span class="font-body text-body-md block" data-design-text-token="body-md">Q.112 — Tamil translation mismatch in Option C</span><span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Reported 15 Dec 2026</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-sm" data-design-text-token="body-sm">TNPSC Group II Full Mock #12 (v2.1)</td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-sm" data-design-text-token="body-sm">Translation Error</td>
+                  <td class="px-gutter-md py-gutter-sm"><span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Open</span></td>
+                  <td class="px-gutter-md py-gutter-sm text-right"><div class="inline-flex items-center gap-1"><button type="button" class="open-editor-btn px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm" data-design-text-token="label-sm">Edit Q</button><button type="button" class="px-2 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm" data-design-text-token="label-sm">Resolve</button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Manual Question Editor Drawer -->
+  <div id="question-editor-drawer" hidden class="fixed inset-0 z-50 flex justify-end bg-midnight-black/40">
+    <div class="w-full max-w-2xl min-h-[1024px] bg-light-surface-container-lowest border-l border-light-outline-variant flex flex-col justify-between shadow-xl overflow-y-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="sticky top-0 z-10 px-gutter-lg py-gutter-md border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between">
+        <div><h2 class="font-headline text-headline-md" data-design-text-token="headline-md">Manual Question Editor</h2><p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Correct answer must be manually selected by the administrator.</p></div>
+        <button id="close-editor" type="button" aria-label="Close editor" class="p-1.5 rounded hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      </div>
+      <form class="p-gutter-lg flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Question Text (English) *</span><textarea rows="3" placeholder="Enter question stem..." class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"></textarea></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Question Text (Tamil)</span><textarea rows="2" placeholder="தமிழ் வினா..." class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-tamil text-tamil-sm"></textarea></label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
+          <label class="flex items-center gap-gutter-xs p-2 rounded border border-light-outline-variant bg-light-surface"><input type="radio" name="manual_ans" class="text-light-primary"><span class="font-body text-body-sm" data-design-text-token="body-sm">Option A</span></label>
+          <label class="flex items-center gap-gutter-xs p-2 rounded border border-light-outline-variant bg-light-surface"><input type="radio" name="manual_ans" class="text-light-primary"><span class="font-body text-body-sm" data-design-text-token="body-sm">Option B</span></label>
+          <label class="flex items-center gap-gutter-xs p-2 rounded border border-light-outline-variant bg-light-surface"><input type="radio" name="manual_ans" class="text-light-primary"><span class="font-body text-body-sm" data-design-text-token="body-sm">Option C</span></label>
+          <label class="flex items-center gap-gutter-xs p-2 rounded border border-light-outline-variant bg-light-surface"><input type="radio" name="manual_ans" class="text-light-primary"><span class="font-body text-body-sm" data-design-text-token="body-sm">Option D</span></label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+          <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Subject</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>General Studies</option></select></label>
+          <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Topic</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>Indian Polity</option></select></label>
+          <label class="flex flex-col gap-1"><span class="font-label text-label-sm" data-design-text-token="label-sm">Difficulty</span><select class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-body text-body-sm"><option>Moderate</option></select></label>
+        </div>
+      </form>
+      <div class="sticky bottom-0 px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-end gap-gutter-sm">
+        <button id="save-add-another-btn" type="button" class="px-gutter-md py-gutter-xs rounded border border-light-outline-variant font-label text-label-md" data-design-text-token="label-md">Save &amp; Add Another</button>
+        <button id="save-question-btn" type="button" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">Save Question</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-banner" hidden class="fixed bottom-6 right-6 z-50 rounded border border-success/40 bg-success-container text-on-success-container px-gutter-md py-gutter-sm shadow-lg flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span><span class="font-label text-label-md" data-design-text-token="label-md">Question verified and saved.</span></div>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      document.getElementById('dash-theme-btn').addEventListener('click', () => { const d = html.classList.toggle('dark'); document.getElementById('dash-theme-icon').textContent = d ? 'light_mode' : 'dark_mode'; });
+      const sidebar = document.getElementById('app-sidebar');
+      document.getElementById('sidebar-toggle-btn').addEventListener('click', () => { const c = sidebar.classList.toggle('w-16'); sidebar.classList.toggle('w-64', !c); document.querySelectorAll('.sidebar-label').forEach((e) => e.classList.toggle('hidden', c)); });
+      const tabs = { bank: document.getElementById('tab-bank'), pdf: document.getElementById('tab-pdf'), issues: document.getElementById('tab-issues') };
+      document.querySelectorAll('.module-tab').forEach((b) => b.addEventListener('click', () => {
+        const t = b.getAttribute('data-tab');
+        Object.keys(tabs).forEach((k) => { tabs[k].hidden = k !== t; });
+        document.querySelectorAll('.module-tab').forEach((btn) => {
+          const active = btn.getAttribute('data-tab') === t;
+          btn.classList.toggle('bg-light-primary', active);
+          btn.classList.toggle('text-light-on-primary', active);
+          btn.classList.toggle('text-light-on-surface-variant', !active);
+        });
+      }));
+      const stages = document.querySelectorAll('.pdf-stage-pill');
+      const setStage = (s) => {
+        for (let i = 1; i <= 4; i++) { document.getElementById('pdf-stage-' + i).hidden = String(i) !== s; }
+        stages.forEach((st) => {
+          const active = st.getAttribute('data-stage') === s;
+          st.classList.toggle('bg-light-primary-container', active);
+          st.classList.toggle('text-light-on-primary-container', active);
+          st.classList.toggle('border-light-primary', active);
+        });
+      };
+      stages.forEach((b) => b.addEventListener('click', () => setStage(b.getAttribute('data-stage'))));
+      document.getElementById('import-pdf-btn').addEventListener('click', () => setStage('1'));
+      const drawer = document.getElementById('question-editor-drawer');
+      document.getElementById('add-question-btn').addEventListener('click', () => { drawer.hidden = false; });
+      document.querySelectorAll('.open-editor-btn').forEach((b) => b.addEventListener('click', () => { drawer.hidden = false; }));
+      document.getElementById('close-editor').addEventListener('click', () => { drawer.hidden = true; });
+      const toast = document.getElementById('toast-banner');
+      const showToast = () => { toast.hidden = false; setTimeout(() => { toast.hidden = true; }, 3000); };
+      document.getElementById('save-next-q-btn').addEventListener('click', showToast);
+      document.getElementById('save-question-btn').addEventListener('click', () => { drawer.hidden = true; showToast(); });
+      document.getElementById('save-add-another-btn').addEventListener('click', showToast);
+    })();
+  </script>
+
+
+</body></html>

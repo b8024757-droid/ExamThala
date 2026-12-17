@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExamThala — Current Affairs Article Details</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#F5F1E8',
+        'soft-ivory': '#FAF7F0',
+        'natural-beige': '#E8E0D0',
+        'deep-forest': '#051F20',
+        'midnight-green': '#0B2B26',
+        'forest-green': '#163832',
+        'emerald-forest': '#235347',
+        'sage-green': '#8EB69B',
+        'soft-mint': '#DAF1DE',
+        'midnight-black': '#0A0A0A',
+        'charcoal-black': '#141414',
+        'success': '#235347',
+        'on-success': '#FAF7F0',
+        'warning': '#9A5B13',
+        'on-warning': '#FAF7F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'info': '#163832',
+        'on-info': '#FAF7F0',
+        'chart-1': '#163832',
+        'chart-2': '#235347',
+        'chart-3': '#8EB69B',
+        'chart-4': '#7C554A',
+        'chart-5': '#5C7E76',
+        'light-primary': '#163832',
+        'light-on-primary': '#FAF7F0',
+        'light-primary-container': '#DAF1DE',
+        'light-on-primary-container': '#051F20',
+        'light-secondary': '#235347',
+        'light-on-secondary': '#FAF7F0',
+        'light-secondary-container': '#E8E0D0',
+        'light-on-secondary-container': '#0B2B26',
+        'light-surface': '#FAF7F0',
+        'light-on-surface': '#051F20',
+        'light-surface-dim': '#E8E0D0',
+        'light-surface-container-low': '#F5F1E8',
+        'light-surface-container': '#EFEAE0',
+        'light-surface-container-high': '#E8E0D0',
+        'light-surface-variant': '#E8E0D0',
+        'light-on-surface-variant': '#2B3230',
+        'light-outline': '#59605E',
+        'light-outline-variant': '#C1C8C5',
+        'dark-primary': '#8EB69B',
+        'dark-on-primary': '#051F20',
+        'dark-primary-container': '#163832',
+        'dark-on-primary-container': '#DAF1DE',
+        'dark-secondary': '#DAF1DE',
+        'dark-on-secondary': '#051F20',
+        'dark-secondary-container': '#0B2B26',
+        'dark-on-secondary-container': '#DAF1DE',
+        'dark-surface': '#0A0A0A',
+        'dark-on-surface': '#F5F1E8',
+        'dark-surface-dim': '#051F20',
+        'dark-surface-container-low': '#141414',
+        'dark-surface-container': '#1A1E1C',
+        'dark-surface-container-high': '#222825',
+        'dark-surface-variant': '#141414',
+        'dark-on-surface-variant': '#A5ADAA',
+        'dark-outline': '#717976',
+        'dark-outline-variant': '#2B3230',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'tamil-body': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .font-tamil { font-family: 'Noto Sans Tamil', sans-serif; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Shared Header -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-light-surface/85 dark:bg-dark-surface/85 border-b border-light-outline-variant/80 dark:border-dark-outline-variant/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+        <a href="#top" class="flex items-center gap-3 shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-green to-emerald-forest dark:from-sage-green dark:to-soft-mint flex items-center justify-center text-soft-ivory dark:text-deep-forest shadow-sm">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M8 7h8M8 11h6" stroke-linecap="round"></path></svg>
+          </div>
+          <div class="flex flex-col"><span class="font-headline text-title-lg leading-none">ExamThala</span><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Govt Exam Prep</span></div>
+        </a>
+        <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1 p-1.5 rounded-full bg-gradient-to-r from-sage-green/20 via-soft-mint/35 to-sage-green/20 dark:from-forest-green/80 dark:via-emerald-forest/70 dark:to-forest-green/80 border border-sage-green/35 dark:border-sage-green/25 shadow-sm">
+          <a href="#exams" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Exams</a>
+          <a href="#notifications" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Notifications</a>
+          <a href="#mocks" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Mock Tests</a>
+          <a href="#resources" class="px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md shadow-sm">Current Affairs</a>
+        </nav>
+        <button id="theme-toggle" type="button" aria-label="Toggle light or dark theme" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+          <span id="theme-icon" class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 0, &#39;wght&#39; 300;">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Editorial Article Column -->
+      <article class="lg:col-span-8 flex flex-col gap-7">
+        <!-- Breadcrumb -->
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <a href="#top" class="hover:underline">Home</a>
+          <span class="material-symbols-outlined text-body-md">chevron_right</span>
+          <a href="#ca" class="hover:underline">Current Affairs</a>
+          <span class="material-symbols-outlined text-body-md">chevron_right</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Monetary Policy Framework</span>
+        </nav>
+
+        <!-- Article Header -->
+        <header class="flex flex-col gap-4 pb-6 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-md">Economy</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Published: 16 Dec 2026 • 5 min read</span>
+            </div>
+            <button id="share-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low font-label text-label-sm">
+              <span class="material-symbols-outlined text-body-md">share</span>
+              <span id="share-label">Share Article</span>
+            </button>
+          </div>
+          <h1 class="font-headline text-headline-md md:text-headline-lg text-balance">RBI Monetary Policy Framework: Liquidity &amp; Inflation Targeting</h1>
+          <p class="text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty">An examination-focused breakdown of India&#39;s flexible inflation targeting framework, monetary policy instruments, and liquidity management tools.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Relevant For:</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">UPSC CSE (GS III)</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">TNPSC Group I &amp; II</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">RBI / IBPS</span>
+          </div>
+        </header>
+
+        <!-- Key Takeaways -->
+        <section class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3">
+          <h2 class="font-headline text-title-lg">Key Takeaways</h2>
+          <ul class="list-disc pl-5 flex flex-col gap-2 text-body-md max-w-prose">
+            <li>Flexible Inflation Targeting (FIT) was given statutory backing by amending the Reserve Bank of India Act, 1934 in 2016.</li>
+            <li>The Monetary Policy Committee (MPC) is a six-member statutory body chaired by the RBI Governor, meeting at least four times a year.</li>
+            <li>Repo rate, Standing Deposit Facility (SDF), and Marginal Standing Facility (MSF) form the primary interest rate corridor.</li>
+          </ul>
+        </section>
+
+        <!-- Structured Editorial Body -->
+        <section class="flex flex-col gap-4 max-w-prose">
+          <h2 class="font-headline text-headline-sm">1. Constitutional &amp; Statutory Mandate</h2>
+          <p class="text-body-lg text-pretty">Under Section 45ZB of the RBI Act, 1934, the Central Government constitutes the Monetary Policy Committee to determine the policy interest rate required to achieve the inflation target. The consumer price index (CPI-Combined) published by the National Statistical Office (NSO) serves as the nominal anchor.</p>
+
+          <h2 class="font-headline text-headline-sm mt-2">2. Key Policy Instruments Comparison</h2>
+          <div class="overflow-x-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+            <table class="w-full text-left border-collapse text-body-md">
+              <thead class="bg-light-surface-container-high dark:bg-dark-surface-container-high border-b border-light-outline-variant dark:border-dark-outline-variant">
+                <tr><th class="px-4 py-3 font-label text-label-md">Instrument</th><th class="px-4 py-3 font-label text-label-md">Collateral Required</th><th class="px-4 py-3 font-label text-label-md">Primary Role</th></tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+                <tr><td class="px-4 py-3 font-medium">Repo Rate</td><td class="px-4 py-3">Yes (G-Secs)</td><td class="px-4 py-3">Benchmark policy rate for overnight liquidity injection</td></tr>
+                <tr><td class="px-4 py-3 font-medium">Standing Deposit Facility (SDF)</td><td class="px-4 py-3">No</td><td class="px-4 py-3">Floor of the Liquidity Adjustment Facility (LAF) corridor</td></tr>
+                <tr><td class="px-4 py-3 font-medium">Marginal Standing Facility (MSF)</td><td class="px-4 py-3">Yes (SLR securities)</td><td class="px-4 py-3">Ceiling of the LAF corridor for emergency overnight borrowing</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2 class="font-headline text-headline-sm mt-2">3. Why This Topic Matters for Examinations</h2>
+          <p class="text-body-lg text-pretty">Questions frequently test the distinction between collateralized reverse repo and uncollateralized SDF, the composition of the MPC (three RBI officials and three government nominees), and the impact of CRR/SLR changes on credit creation.</p>
+        </section>
+
+        <!-- Official Source & Verification -->
+        <section class="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2 text-body-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-label text-label-md">Official Reference &amp; Verification</span>
+            <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Last Updated &amp; Verified: 16 Dec 2026</span>
+          </div>
+          <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Reference: Reserve Bank of India Act, 1934 (Chapter IIIF) &amp; RBI Monetary Policy Department Publications (rbi.org.in). Always verify live policy rates from official RBI releases.</p>
+        </section>
+      </article>
+
+      <!-- Sidebar: Quiz, Related Articles & Ad -->
+      <aside class="lg:col-span-4 flex flex-col gap-6">
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3">
+          <span class="font-label text-label-sm text-light-primary dark:text-dark-primary">Test Your Understanding</span>
+          <h2 class="font-headline text-title-lg">Economy &amp; Banking Current Affairs Quiz</h2>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">10 MCQs covering Monetary Policy, CPI, and LAF instruments inside our Mock Test Engine.</p>
+          <a href="#mock-test-engine" class="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md w-fit">Attempt 10-Q Quiz</a>
+        </div>
+
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <h2 class="font-headline text-title-lg">Related Current Affairs</h2>
+          <div class="flex flex-col gap-3 text-body-sm">
+            <a href="#top" class="p-3.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary">
+              <p class="font-headline text-title-md">Finance Commission Terms of Reference &amp; Fiscal Federalism</p>
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">National • 5 min read</span>
+            </a>
+            <a href="#top" class="p-3.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary">
+              <p class="font-headline text-title-md">PM-KUSUM Solarisation &amp; Rural Feeder Separation</p>
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Govt Schemes • 5 min read</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Non-intrusive Ad -->
+        <div class="p-5 rounded-xl border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-low/60 dark:bg-dark-surface-container-low/60 flex flex-col gap-2">
+          <span class="px-2.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-md w-fit">Advertisement</span>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">300 × 250 Sidebar Placement</p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Shared Footer -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div class="flex flex-col gap-2"><span class="font-headline text-title-lg">ExamThala</span><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Independent Indian government examination information and preparation platform.</p></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">Examinations</h3><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">TNPSC &amp; State PSCs</a><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">UPSC &amp; SSC</a></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">Preparation</h3><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Mock Test Engine</a><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Current Affairs</a></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">About &amp; Legal</h3><a href="#about" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">About Us &amp; Contact</a><a href="#legal" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Privacy Policy &amp; Terms</a></div>
+      </div>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      const btn = document.getElementById('theme-toggle'), icon = document.getElementById('theme-icon'), root = document.documentElement;
+      btn.addEventListener('click', function () {
+        const d = !root.classList.contains('dark'); root.classList.toggle('dark', d); icon.textContent = d ? 'light_mode' : 'dark_mode';
+      });
+      document.getElementById('share-btn').addEventListener('click', function () {
+        document.getElementById('share-label').textContent = 'Link Copied';
+      });
+    })();
+  </script>
+
+
+</body></html>

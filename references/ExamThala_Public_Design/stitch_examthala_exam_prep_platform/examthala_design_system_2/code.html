@@ -1,0 +1,601 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExamThala — Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#F5F1E8',
+        'soft-ivory': '#FAF7F0',
+        'natural-beige': '#E8E0D0',
+        'deep-forest': '#051F20',
+        'midnight-green': '#0B2B26',
+        'forest-green': '#163832',
+        'emerald-forest': '#235347',
+        'sage-green': '#8EB69B',
+        'soft-mint': '#DAF1DE',
+        'midnight-black': '#0A0A0A',
+        'charcoal-black': '#141414',
+        'success': '#235347',
+        'on-success': '#FAF7F0',
+        'warning': '#9A5B13',
+        'on-warning': '#FAF7F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'info': '#163832',
+        'on-info': '#FAF7F0',
+        'chart-1': '#163832',
+        'chart-2': '#235347',
+        'chart-3': '#8EB69B',
+        'chart-4': '#7C554A',
+        'chart-5': '#5C7E76',
+        'light-primary': '#163832',
+        'light-on-primary': '#FAF7F0',
+        'light-primary-container': '#DAF1DE',
+        'light-on-primary-container': '#051F20',
+        'light-secondary': '#235347',
+        'light-on-secondary': '#FAF7F0',
+        'light-secondary-container': '#E8E0D0',
+        'light-on-secondary-container': '#0B2B26',
+        'light-surface': '#FAF7F0',
+        'light-on-surface': '#051F20',
+        'light-surface-dim': '#E8E0D0',
+        'light-surface-container-low': '#F5F1E8',
+        'light-surface-container': '#EFEAE0',
+        'light-surface-container-high': '#E8E0D0',
+        'light-surface-variant': '#E8E0D0',
+        'light-on-surface-variant': '#2B3230',
+        'light-outline': '#59605E',
+        'light-outline-variant': '#C1C8C5',
+        'dark-primary': '#8EB69B',
+        'dark-on-primary': '#051F20',
+        'dark-primary-container': '#163832',
+        'dark-on-primary-container': '#DAF1DE',
+        'dark-secondary': '#DAF1DE',
+        'dark-on-secondary': '#051F20',
+        'dark-secondary-container': '#0B2B26',
+        'dark-on-secondary-container': '#DAF1DE',
+        'dark-surface': '#0A0A0A',
+        'dark-on-surface': '#F5F1E8',
+        'dark-surface-dim': '#051F20',
+        'dark-surface-container-low': '#141414',
+        'dark-surface-container': '#1A1E1C',
+        'dark-surface-container-high': '#222825',
+        'dark-surface-variant': '#141414',
+        'dark-on-surface-variant': '#A5ADAA',
+        'dark-outline': '#717976',
+        'dark-outline-variant': '#2B3230',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'tamil-body': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .font-tamil { font-family: 'Noto Sans Tamil', sans-serif; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Sticky Bar -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-light-surface/85 dark:bg-dark-surface/85 border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-light-primary dark:bg-dark-primary flex items-center justify-center text-light-on-primary dark:text-dark-on-primary">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M8 7h8M8 11h6" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div>
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">ExamThala</span>
+            <span data-design-text-token="label-md" class="ml-2 px-2.5 py-0.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md">Design System v1.0</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span data-design-text-token="body-sm" class="hidden sm:inline font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Preview Theme:</span>
+          <button id="theme-toggle" type="button" aria-label="Switch Light or Dark Theme" class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 0, &#39;wght&#39; 300;">dark_mode</span>
+            <span id="theme-label" data-design-text-token="label-md" class="font-label text-label-md">Dark Mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-16">
+
+      <!-- Intro Hero -->
+      <section class="p-8 sm:p-10 rounded-xl bg-gradient-to-br from-deep-forest via-forest-green to-emerald-forest text-soft-ivory border border-emerald-forest/40">
+        <div class="max-w-3xl flex flex-col gap-4">
+          <span data-design-text-token="label-md" class="inline-flex items-center gap-2 w-fit px-3 py-1 rounded-full bg-soft-ivory/15 text-soft-mint font-label text-label-md backdrop-blur-sm">Editorial EdTech Foundation</span>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-soft-ivory text-balance">ExamThala Design System</h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-soft-mint/90 text-pretty">
+            Foundational tokens, typography, and accessible UI components crafted for Indian government examination preparation across Light (Warm Cream &amp; Forest Green) and Dark (Midnight Black &amp; Sage Green) themes.
+          </p>
+        </div>
+      </section>
+
+      <!-- 1. Light & Dark Colour Tokens -->
+      <section class="flex flex-col gap-6">
+        <div class="flex flex-col gap-1">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">1. Light &amp; Dark Colour Tokens</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Official eleven-color brand palette and mode-adaptive surface/foreground pairings.</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-warm-cream border border-light-outline-variant"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Warm Cream</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#F5F1E8</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-soft-ivory border border-light-outline-variant"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Soft Ivory</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#FAF7F0</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-natural-beige border border-light-outline-variant"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Natural Beige</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#E8E0D0</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-deep-forest"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Deep Forest</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#051F20</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-midnight-green"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Midnight Green</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#0B2B26</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-forest-green"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Forest Green</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#163832</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-emerald-forest"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Emerald Forest</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#235347</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-sage-green"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Sage Green</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#8EB69B</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-soft-mint border border-light-outline-variant"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Soft Mint</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#DAF1DE</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-midnight-black border border-dark-outline-variant"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Midnight Black</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#0A0A0A</p></div>
+          </div>
+          <div class="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div class="h-14 rounded-md bg-charcoal-black border border-dark-outline-variant"></div>
+            <div><p data-design-text-token="label-md" class="font-label text-label-md">Charcoal Black</p><p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#141414</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Typography Hierarchy -->
+      <section class="flex flex-col gap-6">
+        <div class="flex flex-col gap-1">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">2. Typography Hierarchy</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Plus Jakarta Sans for headings, Inter for body &amp; controls, and Noto Sans Tamil for bilingual Tamil content.</p>
+        </div>
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+          <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <span data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg">Display Large — 48px</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Plus Jakarta Sans / 700</span>
+          </div>
+          <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg">Headline Large — 36px</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Plus Jakarta Sans / 700</span>
+          </div>
+          <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md">Headline Medium — 28px</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Plus Jakarta Sans / 600</span>
+          </div>
+          <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg">Title Large — 18px</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Plus Jakarta Sans / 600</span>
+          </div>
+          <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <span data-design-text-token="body-lg" class="font-body text-body-lg">Body Large — 16px comfortable reading line height (26px)</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Inter / 400</span>
+          </div>
+          <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <span lang="ta" data-design-text-token="tamil-body" class="font-tamil text-tamil-body">தமிழ்நாடு அரசுப் பணியாளர் தேர்வாணையம் (TNPSC) — தொகுதி II &amp; IV பாடத்திட்டம்</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Noto Sans Tamil / 400</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Buttons, 4. Inputs & Search, 5. Dropdowns & Filters -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Buttons -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">3. Primary, Secondary &amp; Outline Buttons</h2>
+          <div class="flex flex-wrap items-center gap-3">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary hover:bg-emerald-forest dark:hover:bg-soft-mint transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Start Mock Test</span>
+            </button>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">View Syllabus</span>
+            </button>
+            <button data-component-id="button-outline" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Explore Calendar</span>
+            </button>
+            <button type="button" disabled class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-light-primary text-light-on-primary opacity-50 cursor-not-allowed">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Closed</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inputs, Search, Dropdowns & Filters -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">4 &amp; 5. Inputs, Search Bars, Dropdowns &amp; Filters</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Global Search</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant dark:text-dark-on-surface-variant" style="font-variation-settings: &#39;FILL&#39; 0, &#39;wght&#39; 300;">search</span>
+                <input type="search" placeholder="Search TNPSC, UPSC, SSC..." class="w-full pl-10 pr-4 py-2.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface">
+              </div>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Exam Board Filter</span>
+              <select class="w-full px-4 py-2.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface">
+                <option>All Examination Boards</option>
+                <option>TNPSC (Tamil Nadu)</option>
+                <option>UPSC (Union Public Service)</option>
+                <option>SSC &amp; Banking</option>
+              </select>
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">Filter Chips:</span>
+            <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">All</button>
+            <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Graduate Level</button>
+            <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Tamil Medium</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Navigation Components -->
+      <section class="flex flex-col gap-4">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md">6. Navigation Components</h2>
+        <div class="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <nav aria-label="Sample pill navigation" class="flex flex-wrap items-center justify-between gap-4 p-3 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+            <span data-design-text-token="title-md" class="font-headline text-title-md px-3">ExamThala</span>
+            <div class="flex flex-wrap items-center gap-1">
+              <a href="#exams" class="px-4 py-1.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-md">Exams</a>
+              <a href="#notifications" class="px-4 py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md">Notifications</a>
+              <a href="#mocks" class="px-4 py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md">Mock Tests</a>
+              <a href="#resources" class="px-4 py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md">Syllabus</a>
+            </div>
+          </nav>
+          <div class="flex items-center gap-2 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span>Home</span>
+            <span class="material-symbols-outlined text-body-md">chevron_right</span>
+            <span>TNPSC</span>
+            <span class="material-symbols-outlined text-body-md">chevron_right</span>
+            <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Group II &amp; IIA Syllabus</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7, 8, 9. Examination, Notification & Mock Test Cards + 10. Status Indicators -->
+      <section class="flex flex-col gap-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md">7–10. Exam, Notification &amp; Mock Test Cards + Status Indicators</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-md">Applications Open</span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning text-on-warning font-label text-label-md">Closing Soon</span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error text-on-error font-label text-label-md">Closed</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Examination Card -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-md">Examination Card</span>
+                <span class="material-symbols-outlined text-light-primary dark:text-dark-primary" style="font-variation-settings: &#39;FILL&#39; 0, &#39;wght&#39; 300;">account_balance</span>
+              </div>
+              <h3 data-design-text-token="title-lg" class="font-headline text-title-lg">TNPSC Group IV</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">VAO, Junior Assistant &amp; Typist recruitment with Tamil Eligibility &amp; General Studies.</p>
+            </div>
+            <a href="#tnpsc" class="inline-flex items-center gap-1 font-label text-label-lg text-light-primary dark:text-dark-primary">
+              <span>View Exam Guide</span>
+              <span class="material-symbols-outlined text-title-md">arrow_forward</span>
+            </a>
+          </article>
+
+          <!-- Notification Card -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-md">Applications Open</span>
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Due: 28 Jan 2027</span>
+              </div>
+              <h3 data-design-text-token="title-lg" class="font-headline text-title-lg">SSC CGL Tier-I Notification</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Combined Graduate Level official syllabus, age limit criteria, and exam scheme.</p>
+            </div>
+            <button type="button" class="w-full py-2.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container">Read Notification</button>
+          </article>
+
+          <!-- Mock Test Card -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-md">Mock Test Card</span>
+                <span class="font-label text-label-md text-light-primary dark:text-dark-primary tabular-nums">100 Qs • 120m</span>
+              </div>
+              <h3 data-design-text-token="title-lg" class="font-headline text-title-lg">UPSC Prelims GS Paper I</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Integrated ExamThala test engine with bilingual toggle and instant answer review.</p>
+            </div>
+            <button type="button" class="w-full py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg">Start Mock Test</button>
+          </article>
+        </div>
+      </section>
+
+      <!-- 11. Tables & Pagination + 12. Tabs & Accordions -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Table & Pagination -->
+        <div class="flex flex-col gap-4">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">11. Tables &amp; Pagination</h2>
+          <div class="overflow-x-auto rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-high dark:bg-dark-surface-container-high border-b border-light-outline-variant dark:border-dark-outline-variant">
+                <tr>
+                  <th class="px-4 py-3 font-label text-label-md">Exam</th>
+                  <th class="px-4 py-3 font-label text-label-md">Exam Date</th>
+                  <th class="px-4 py-3 font-label text-label-md">Stage</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+                <tr>
+                  <td class="px-4 py-3 text-body-md font-medium">TNPSC Group II</td>
+                  <td class="px-4 py-3 text-body-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">14 Feb 2027</td>
+                  <td class="px-4 py-3 text-body-md">Prelims</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-body-md font-medium">IBPS PO</td>
+                  <td class="px-4 py-3 text-body-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">09 Mar 2027</td>
+                  <td class="px-4 py-3 text-body-md">Mains</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="px-4 py-3 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex items-center justify-between">
+              <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Page 1 of 4</span>
+              <div class="flex items-center gap-1">
+                <button type="button" class="px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Prev</button>
+                <button type="button" class="px-3 py-1 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary text-label-md">1</button>
+                <button type="button" class="px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-md">2</button>
+                <button type="button" class="px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs & Accordions -->
+        <div class="flex flex-col gap-4">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">12. Tabs &amp; Accordions</h2>
+          <div class="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+            <div class="inline-flex p-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high w-fit">
+              <span class="px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">Prelims</span>
+              <span class="px-4 py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">Mains</span>
+              <span class="px-4 py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">Interview</span>
+            </div>
+            <details class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant" open>
+              <summary class="font-headline text-title-md cursor-pointer flex items-center justify-between">
+                <span>Unit I: General Science &amp; Current Events</span>
+                <span class="material-symbols-outlined text-title-md">expand_more</span>
+              </summary>
+              <p class="mt-2 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Covers Physics, Chemistry, Botany, Zoology, and national policy developments.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- 13. Dialogs & Tooltips, 14. Loading Skeletons, 15. Empty & Error States -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Dialog & Tooltip -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">13. Dialogs &amp; Tooltips</h2>
+          <div class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-3">
+            <p class="font-headline text-title-md">Submit Mock Test?</p>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">You have 4 questions marked for review.</p>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="px-3.5 py-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Resume</button>
+              <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary text-label-md">Finish</button>
+            </div>
+          </div>
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-deep-forest text-soft-ivory text-body-sm w-fit">
+            <span>Tooltip: Negative marking 1/3rd</span>
+          </div>
+        </div>
+
+        <!-- Loading Skeletons -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">14. Loading Skeletons</h2>
+          <div class="flex flex-col gap-3 animate-pulse">
+            <div class="h-5 w-2/3 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+            <div class="h-4 w-full rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+            <div class="h-4 w-5/6 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+            <div class="h-9 w-1/2 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high mt-2"></div>
+          </div>
+        </div>
+
+        <!-- Empty & Error States -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">15. Empty &amp; Error States</h2>
+          <div class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-center flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-headline-md text-light-on-surface-variant dark:text-dark-on-surface-variant">search_off</span>
+            <p class="font-label text-label-lg">No matching notifications</p>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Clear filters to view all active exams.</p>
+          </div>
+          <div class="p-3 rounded-lg bg-error/10 border border-error text-error text-body-sm flex items-center gap-2">
+            <span class="material-symbols-outlined text-title-md">error_outline</span>
+            <span>Unable to load syllabus PDF. Retry.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 16. Chart Colours & 17. Question Navigation Indicators -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Chart Colours -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">16. Chart Colours</h2>
+          <div class="grid grid-cols-5 gap-3">
+            <div class="flex flex-col gap-1.5"><div class="h-10 rounded-md bg-chart-1"></div><span class="text-label-sm text-center">Chart 1</span></div>
+            <div class="flex flex-col gap-1.5"><div class="h-10 rounded-md bg-chart-2"></div><span class="text-label-sm text-center">Chart 2</span></div>
+            <div class="flex flex-col gap-1.5"><div class="h-10 rounded-md bg-chart-3"></div><span class="text-label-sm text-center">Chart 3</span></div>
+            <div class="flex flex-col gap-1.5"><div class="h-10 rounded-md bg-chart-4"></div><span class="text-label-sm text-center">Chart 4</span></div>
+            <div class="flex flex-col gap-1.5"><div class="h-10 rounded-md bg-chart-5"></div><span class="text-label-sm text-center">Chart 5</span></div>
+          </div>
+        </div>
+
+        <!-- Question Navigation Indicators -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">17. Question Navigation Indicators (Mock Engine)</h2>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2"><span class="w-8 h-8 rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center font-label text-label-md tabular-nums">1</span><span class="text-body-sm">Answered</span></div>
+            <div class="flex items-center gap-2"><span class="w-8 h-8 rounded-md bg-warning text-on-warning flex items-center justify-center font-label text-label-md tabular-nums">2</span><span class="text-body-sm">Marked</span></div>
+            <div class="flex items-center gap-2"><span class="w-8 h-8 rounded-md bg-error text-on-error flex items-center justify-center font-label text-label-md tabular-nums">3</span><span class="text-body-sm">Skipped</span></div>
+            <div class="flex items-center gap-2"><span class="w-8 h-8 rounded-md border-2 border-light-primary dark:border-dark-primary text-light-on-surface dark:text-dark-on-surface flex items-center justify-center font-label text-label-md tabular-nums">4</span><span class="text-body-sm">Current</span></div>
+            <div class="flex items-center gap-2"><span class="w-8 h-8 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center font-label text-label-md tabular-nums">5</span><span class="text-body-sm">Not Visited</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 18. Advertisement Placeholders & 19. Spacing, Border Radius & Shadow Guidelines -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Advertisement Placeholder -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">18. Advertisement Placeholders</h2>
+          <div class="p-5 rounded-lg border border-dashed border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface flex items-center justify-between gap-4">
+            <div class="flex flex-col gap-1">
+              <span class="px-2 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-label-sm w-fit">Advertisement</span>
+              <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">728×90 Leaderboard / Responsive Banner Slot — Clearly separated from editorial content.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spacing, Radius & Shadow Guidelines -->
+        <div class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm">19. Spacing, Border Radius &amp; Shadow Guidelines</h2>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-4 rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+              <p class="font-label text-label-md">rounded-md</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">12px Inputs</p>
+            </div>
+            <div class="p-4 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+              <p class="font-label text-label-md">rounded-xl</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">24px Cards</p>
+            </div>
+            <div class="p-4 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+              <p class="font-label text-label-md">rounded-full</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pill CTAs</p>
+            </div>
+          </div>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">4px base grid • 16px/24px card padding • 64px section rhythm • Soft forest-tinted elevation.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('theme-toggle');
+      const icon = document.getElementById('theme-icon');
+      const label = document.getElementById('theme-label');
+      const root = document.documentElement;
+      function applyTheme(dark) {
+        if (dark) {
+          root.classList.add('dark');
+          icon.textContent = 'light_mode';
+          label.textContent = 'Light Mode';
+        } else {
+          root.classList.remove('dark');
+          icon.textContent = 'dark_mode';
+          label.textContent = 'Dark Mode';
+        }
+      }
+      btn.addEventListener('click', function () {
+        const isDark = !root.classList.contains('dark');
+        applyTheme(isDark);
+        try { localStorage.setItem('examthala-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      });
+    })();
+  </script>
+
+
+</body></html>

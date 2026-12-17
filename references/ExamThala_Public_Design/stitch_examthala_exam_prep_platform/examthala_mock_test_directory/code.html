@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExamThala — Mock Test Directory</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#F5F1E8',
+        'soft-ivory': '#FAF7F0',
+        'natural-beige': '#E8E0D0',
+        'deep-forest': '#051F20',
+        'midnight-green': '#0B2B26',
+        'forest-green': '#163832',
+        'emerald-forest': '#235347',
+        'sage-green': '#8EB69B',
+        'soft-mint': '#DAF1DE',
+        'midnight-black': '#0A0A0A',
+        'charcoal-black': '#141414',
+        'success': '#235347',
+        'on-success': '#FAF7F0',
+        'warning': '#9A5B13',
+        'on-warning': '#FAF7F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'info': '#163832',
+        'on-info': '#FAF7F0',
+        'chart-1': '#163832',
+        'chart-2': '#235347',
+        'chart-3': '#8EB69B',
+        'chart-4': '#7C554A',
+        'chart-5': '#5C7E76',
+        'light-primary': '#163832',
+        'light-on-primary': '#FAF7F0',
+        'light-primary-container': '#DAF1DE',
+        'light-on-primary-container': '#051F20',
+        'light-secondary': '#235347',
+        'light-on-secondary': '#FAF7F0',
+        'light-secondary-container': '#E8E0D0',
+        'light-on-secondary-container': '#0B2B26',
+        'light-surface': '#FAF7F0',
+        'light-on-surface': '#051F20',
+        'light-surface-dim': '#E8E0D0',
+        'light-surface-container-low': '#F5F1E8',
+        'light-surface-container': '#EFEAE0',
+        'light-surface-container-high': '#E8E0D0',
+        'light-surface-variant': '#E8E0D0',
+        'light-on-surface-variant': '#2B3230',
+        'light-outline': '#59605E',
+        'light-outline-variant': '#C1C8C5',
+        'dark-primary': '#8EB69B',
+        'dark-on-primary': '#051F20',
+        'dark-primary-container': '#163832',
+        'dark-on-primary-container': '#DAF1DE',
+        'dark-secondary': '#DAF1DE',
+        'dark-on-secondary': '#051F20',
+        'dark-secondary-container': '#0B2B26',
+        'dark-on-secondary-container': '#DAF1DE',
+        'dark-surface': '#0A0A0A',
+        'dark-on-surface': '#F5F1E8',
+        'dark-surface-dim': '#051F20',
+        'dark-surface-container-low': '#141414',
+        'dark-surface-container': '#1A1E1C',
+        'dark-surface-container-high': '#222825',
+        'dark-surface-variant': '#141414',
+        'dark-on-surface-variant': '#A5ADAA',
+        'dark-outline': '#717976',
+        'dark-outline-variant': '#2B3230',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'tamil-body': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .font-tamil { font-family: 'Noto Sans Tamil', sans-serif; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Shared Header -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-light-surface/85 dark:bg-dark-surface/85 border-b border-light-outline-variant/80 dark:border-dark-outline-variant/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+        <a href="#top" class="flex items-center gap-3 shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-green to-emerald-forest dark:from-sage-green dark:to-soft-mint flex items-center justify-center text-soft-ivory dark:text-deep-forest shadow-sm">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M8 7h8M8 11h6" stroke-linecap="round"></path></svg>
+          </div>
+          <div class="flex flex-col"><span class="font-headline text-title-lg leading-none">ExamThala</span><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Govt Exam Prep</span></div>
+        </a>
+        <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1 p-1.5 rounded-full bg-gradient-to-r from-sage-green/20 via-soft-mint/35 to-sage-green/20 dark:from-forest-green/80 dark:via-emerald-forest/70 dark:to-forest-green/80 border border-sage-green/35 dark:border-sage-green/25 shadow-sm">
+          <a href="#exams" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Exams</a>
+          <a href="#notifications" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Notifications</a>
+          <a href="#mocks" class="px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md shadow-sm">Mock Tests</a>
+          <a href="#resources" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Resources</a>
+          <a href="#roadmaps" class="px-4 py-1.5 rounded-full text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Roadmaps</a>
+        </nav>
+        <button id="theme-toggle" type="button" aria-label="Toggle light or dark theme" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+          <span id="theme-icon" class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 0, &#39;wght&#39; 300;">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-10">
+      <!-- Premium Hero -->
+      <section class="p-8 rounded-xl bg-gradient-to-br from-deep-forest via-midnight-green to-emerald-forest text-soft-ivory border border-sage-green/25 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="flex flex-col gap-2 max-w-2xl">
+          <span class="px-3 py-1 rounded-full bg-soft-ivory/15 text-soft-mint font-label text-label-md w-fit">Integrated Mock Test Engine</span>
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-soft-ivory">Practice Directly Inside ExamThala</h1>
+          <p class="text-body-md text-soft-mint/90">Attempt full-length, subject-wise, topic-wise, and previous-year question paper tests in timed exam mode or untimed practice mode—no sign-up required.</p>
+        </div>
+        <div class="relative w-full lg:w-80">
+          <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-soft-mint/80">search</span>
+          <input type="search" placeholder="Search mock tests, TNPSC, UPSC..." class="w-full pl-11 pr-4 py-3 rounded-full bg-soft-ivory/10 border border-soft-mint/25 text-soft-ivory placeholder:text-soft-mint/70 backdrop-blur-md">
+        </div>
+      </section>
+
+      <!-- Daily Practice & Weekly Spotlight -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <article class="p-6 rounded-xl bg-gradient-to-br from-forest-green to-midnight-green text-soft-ivory border border-sage-green/25 flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full bg-soft-mint text-deep-forest font-label text-label-sm w-fit">Daily Challenge</span>
+            <h2 class="font-headline text-title-lg">Daily 10-Question Practice Challenge</h2>
+            <p class="text-body-sm text-soft-mint/85">10 Qs • 10 Mins • Untimed Practice Supported</p>
+          </div>
+          <a href="#start" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-sage-green to-soft-mint text-deep-forest font-label text-label-md w-fit">Start Challenge</a>
+        </article>
+        <article class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm w-fit">Daily Quiz</span>
+            <h2 class="font-headline text-title-lg">Daily Current Affairs Quiz</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">15 Qs • 15 Mins • English &amp; Tamil</p>
+          </div>
+          <a href="#start" class="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md w-fit">Start Quiz</a>
+        </article>
+        <article class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-sm w-fit">Weekly Full Mock</span>
+            <h2 class="font-headline text-title-lg">Weekly All-India GS Prelims Mock</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">100 Qs • 120 Mins • 200 Marks</p>
+          </div>
+          <a href="#start" class="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md w-fit">Start Mock Test</a>
+        </article>
+      </section>
+
+      <!-- Test Type Tabs & Multi-Facet Filters -->
+      <section class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">All Tests</button>
+          <button type="button" class="px-4 py-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Full-Length</button>
+          <button type="button" class="px-4 py-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Subject-wise</button>
+          <button type="button" class="px-4 py-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Topic-wise</button>
+          <button type="button" class="px-4 py-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Previous Year Papers</button>
+        </div>
+
+        <div class="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <select class="rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm py-2 px-3"><option>Exam: All</option><option>TNPSC</option><option>UPSC</option><option>SSC</option></select>
+          <select class="rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm py-2 px-3"><option>Subject: All</option><option>Polity</option><option>History</option><option>Aptitude</option></select>
+          <select class="rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm py-2 px-3"><option>Difficulty: All</option><option>Beginner</option><option>Moderate</option><option>Exam Level</option></select>
+          <select class="rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm py-2 px-3"><option>Language: All</option><option>English</option><option>Tamil</option><option>Bilingual</option></select>
+          <select class="rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm py-2 px-3"><option>Sort: Featured</option><option>Recently Added</option></select>
+          <button id="toggle-empty-mocks" type="button" class="px-3 py-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-label text-label-md">Reset Filters</button>
+        </div>
+      </section>
+
+      <!-- Mock Test Cards Grid -->
+      <section id="mock-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        <article class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm">Timed &amp; Practice</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Exam Level</span>
+            </div>
+            <h2 class="font-headline text-title-lg">TNPSC Group II &amp; IIA Prelims Full Mock 01</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">200 Qs • 180 Mins • 300 Marks • English &amp; <span class="font-tamil">தமிழ்</span></p>
+          </div>
+          <a href="#instructions" class="w-full py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md text-center">Start Test</a>
+        </article>
+
+        <article class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-sm">Timed Exam</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Moderate</span>
+            </div>
+            <h2 class="font-headline text-title-lg">SSC CGL Tier-I Full Mock 03</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">100 Qs • 60 Mins • 200 Marks • English</p>
+          </div>
+          <a href="#instructions" class="w-full py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md text-center">Start Test</a>
+        </article>
+
+        <article class="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm">Untimed Practice</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Subject-wise</span>
+            </div>
+            <h2 class="font-headline text-title-lg">Indian Polity — Fundamental Rights Drill</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">30 Qs • Untimed / 30 Mins • 60 Marks • Bilingual</p>
+          </div>
+          <a href="#instructions" class="w-full py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md text-center">Start Test</a>
+        </article>
+      </section>
+
+      <!-- Empty State -->
+      <section id="mock-empty" hidden class="p-10 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-center flex flex-col items-center gap-3">
+        <span class="material-symbols-outlined text-headline-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">quiz</span>
+        <h2 class="font-headline text-title-lg">No mock tests match your filters</h2>
+        <button id="restore-mocks" type="button" class="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">Show All Mock Tests</button>
+      </section>
+
+      <!-- Pagination & Ad Slot -->
+      <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Page 1 of 5</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">1</button>
+          <button type="button" class="w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">2</button>
+          <button type="button" class="px-4 py-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Next</button>
+        </div>
+      </div>
+
+      <div class="p-5 rounded-xl border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-low/60 dark:bg-dark-surface-container-low/60 flex items-center justify-between gap-4">
+        <span class="px-2.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-md">Advertisement</span>
+        <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">728 × 90 Responsive Banner — Clearly separated from mock test cards.</p>
+      </div>
+    </main>
+
+    <!-- Shared Footer -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div class="flex flex-col gap-2"><span class="font-headline text-title-lg">ExamThala</span><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Independent Indian government examination information and preparation platform.</p></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">Examinations</h3><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">TNPSC &amp; State PSCs</a><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">UPSC &amp; SSC</a></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">Preparation</h3><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Mock Test Engine</a><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Syllabus &amp; PYQs</a></div>
+        <div class="flex flex-col gap-2"><h3 class="font-label text-label-lg">Contact &amp; Legal</h3><span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">support@examthala.in</span><a href="#top" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Privacy Policy &amp; Disclaimer</a></div>
+      </div>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      const btn = document.getElementById('theme-toggle'), icon = document.getElementById('theme-icon'), root = document.documentElement;
+      btn.addEventListener('click', function () {
+        const d = !root.classList.contains('dark'); root.classList.toggle('dark', d); icon.textContent = d ? 'light_mode' : 'dark_mode';
+      });
+      const t = document.getElementById('toggle-empty-mocks'), r = document.getElementById('restore-mocks');
+      const g = document.getElementById('mock-grid'), e = document.getElementById('mock-empty');
+      t.addEventListener('click', function () { g.hidden = true; e.hidden = false; });
+      r.addEventListener('click', function () { g.hidden = false; e.hidden = true; });
+    })();
+  </script>
+
+
+</body></html>
