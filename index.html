@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ExamThala — Indian Government Examination Preparation</title>
+    <meta
+      name="description"
+      content="Prepare for TNPSC, UPSC, SSC, Banking, and Railways with verified recruitment notifications, bilingual syllabus guides, roadmaps, and integrated mock tests."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ExamThala — Indian Government Examination Preparation" />
+    <meta
+      property="og:description"
+      content="Prepare for TNPSC, UPSC, SSC, Banking, and Railways with verified recruitment notifications, bilingual syllabus guides, roadmaps, and integrated mock tests."
+    />
+    <meta property="og:site_name" content="ExamThala" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ExamThala — Indian Government Examination Preparation" />
+    <meta
+      name="twitter:description"
+      content="Prepare for TNPSC, UPSC, SSC, Banking, and Railways with verified recruitment notifications, bilingual syllabus guides, roadmaps, and integrated mock tests."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('examthala-theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = pref === 'dark' || (!pref || pref === 'system') && prefersDark;
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-surface text-on-surface antialiased selection:bg-primary/20 selection:text-on-surface">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

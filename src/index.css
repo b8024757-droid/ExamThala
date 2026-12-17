@@ -1,0 +1,315 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   ExamThala Unified Design System Tokens
+   Light: Cream, Soft Ivory, Natural Beige & Deep Forest Green
+   Dark:  Midnight Black, Charcoal Black & Sage Green / Soft Mint
+   ========================================================================== */
+
+:root {
+  /* Official ExamThala Brand Palette (verbatim) */
+  --et-warm-cream: #F5F1E8;
+  --et-soft-ivory: #FAF7F0;
+  --et-natural-beige: #E8E0D0;
+  --et-deep-forest: #051F20;
+  --et-midnight-green: #0B2B26;
+  --et-forest-green: #163832;
+  --et-emerald-forest: #235347;
+  --et-sage-green: #8EB69B;
+  --et-soft-mint: #DAF1DE;
+  --et-midnight-black: #0A0A0A;
+  --et-charcoal-black: #141414;
+
+  /* Light Semantic Tokens (Default — Public & Admin) */
+  --et-primary: #163832;
+  --et-on-primary: #FAF7F0;
+  --et-primary-hover: #235347;
+  --et-primary-container: #DAF1DE;
+  --et-on-primary-container: #051F20;
+  --et-secondary: #235347;
+  --et-on-secondary: #FAF7F0;
+  --et-secondary-container: #E8E0D0;
+  --et-on-secondary-container: #0B2B26;
+
+  --et-surface: #FAF7F0;
+  --et-surface-canvas: #F5F1E8;
+  --et-surface-container-lowest: #FAF7F0;
+  --et-surface-container-low: #F5F1E8;
+  --et-surface-container: #EFEAE0;
+  --et-surface-container-high: #E8E0D0;
+  --et-on-surface: #051F20;
+  --et-on-surface-variant: #2B3230;
+  --et-outline: #59605E;
+  --et-outline-variant: #D5CEBF;
+
+  /* Status & Chart Tokens */
+  --et-success: #1B6B44;
+  --et-on-success: #FAF7F0;
+  --et-success-container: #DAF1DE;
+  --et-on-success-container: #0B2B26;
+
+  --et-warning: #9A5B13;
+  --et-on-warning: #FAF7F0;
+  --et-warning-container: #FEF3C7;
+  --et-on-warning-container: #451A03;
+
+  --et-error: #B91C1C;
+  --et-on-error: #FFFFFF;
+  --et-error-container: #FEE2E2;
+  --et-on-error-container: #450A0A;
+
+  --et-info: #1E5670;
+  --et-on-info: #FFFFFF;
+  --et-info-container: #E0F2FE;
+  --et-on-info-container: #0C4A6E;
+
+  --et-chart-1: #163832;
+  --et-chart-2: #235347;
+  --et-chart-3: #8EB69B;
+  --et-chart-4: #7C554A;
+  --et-chart-5: #5C7E76;
+}
+
+.dark {
+  --et-primary: #8EB69B;
+  --et-on-primary: #051F20;
+  --et-primary-hover: #A5C8B0;
+  --et-primary-container: #163832;
+  --et-on-primary-container: #DAF1DE;
+  --et-secondary: #DAF1DE;
+  --et-on-secondary: #051F20;
+  --et-secondary-container: #0B2B26;
+  --et-on-secondary-container: #DAF1DE;
+
+  --et-surface: #0A0A0A;
+  --et-surface-canvas: #0A0A0A;
+  --et-surface-container-lowest: #141414;
+  --et-surface-container-low: #141414;
+  --et-surface-container: #1A1E1C;
+  --et-surface-container-high: #222825;
+  --et-on-surface: #F5F1E8;
+  --et-on-surface-variant: #B4C2B9;
+  --et-outline: #87968D;
+  --et-outline-variant: #2B3230;
+
+  --et-success: #6EE7B7;
+  --et-on-success: #051F20;
+  --et-success-container: #123627;
+  --et-on-success-container: #DAF1DE;
+
+  --et-warning: #FCD34D;
+  --et-on-warning: #451A03;
+  --et-warning-container: #3E280A;
+  --et-on-warning-container: #FEF3C7;
+
+  --et-error: #F87171;
+  --et-on-error: #450A0A;
+  --et-error-container: #3B1214;
+  --et-on-error-container: #FEE2E2;
+
+  --et-info: #7DD3FC;
+  --et-on-info: #0C4A6E;
+  --et-info-container: #0E2F44;
+  --et-on-info-container: #E0F2FE;
+
+  --et-chart-1: #8EB69B;
+  --et-chart-2: #5C9A7F;
+  --et-chart-3: #DAF1DE;
+  --et-chart-4: #C98A78;
+  --et-chart-5: #7FA39A;
+}
+
+@theme inline {
+  --color-warm-cream: var(--et-warm-cream);
+  --color-soft-ivory: var(--et-soft-ivory);
+  --color-natural-beige: var(--et-natural-beige);
+  --color-deep-forest: var(--et-deep-forest);
+  --color-midnight-green: var(--et-midnight-green);
+  --color-forest-green: var(--et-forest-green);
+  --color-emerald-forest: var(--et-emerald-forest);
+  --color-sage-green: var(--et-sage-green);
+  --color-soft-mint: var(--et-soft-mint);
+  --color-midnight-black: var(--et-midnight-black);
+  --color-charcoal-black: var(--et-charcoal-black);
+
+  --color-primary: var(--et-primary);
+  --color-on-primary: var(--et-on-primary);
+  --color-primary-hover: var(--et-primary-hover);
+  --color-primary-container: var(--et-primary-container);
+  --color-on-primary-container: var(--et-on-primary-container);
+  --color-secondary: var(--et-secondary);
+  --color-on-secondary: var(--et-on-secondary);
+  --color-secondary-container: var(--et-secondary-container);
+  --color-on-secondary-container: var(--et-on-secondary-container);
+
+  --color-surface: var(--et-surface);
+  --color-surface-canvas: var(--et-surface-canvas);
+  --color-surface-container-lowest: var(--et-surface-container-lowest);
+  --color-surface-container-low: var(--et-surface-container-low);
+  --color-surface-container: var(--et-surface-container);
+  --color-surface-container-high: var(--et-surface-container-high);
+  --color-on-surface: var(--et-on-surface);
+  --color-on-surface-variant: var(--et-on-surface-variant);
+  --color-outline: var(--et-outline);
+  --color-outline-variant: var(--et-outline-variant);
+
+  --color-success: var(--et-success);
+  --color-on-success: var(--et-on-success);
+  --color-success-container: var(--et-success-container);
+  --color-on-success-container: var(--et-on-success-container);
+
+  --color-warning: var(--et-warning);
+  --color-on-warning: var(--et-on-warning);
+  --color-warning-container: var(--et-warning-container);
+  --color-on-warning-container: var(--et-on-warning-container);
+
+  --color-error: var(--et-error);
+  --color-on-error: var(--et-on-error);
+  --color-error-container: var(--et-error-container);
+  --color-on-error-container: var(--et-on-error-container);
+
+  --color-info: var(--et-info);
+  --color-on-info: var(--et-on-info);
+  --color-info-container: var(--et-info-container);
+  --color-on-info-container: var(--et-on-info-container);
+
+  --color-chart-1: var(--et-chart-1);
+  --color-chart-2: var(--et-chart-2);
+  --color-chart-3: var(--et-chart-3);
+  --color-chart-4: var(--et-chart-4);
+  --color-chart-5: var(--et-chart-5);
+
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-headline: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-tamil: "Noto Sans Tamil", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--et-surface);
+    color: var(--et-on-surface);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-headline);
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--et-primary);
+    outline-offset: 2px;
+  }
+}
+
+.font-tamil {
+  font-family: var(--font-tamil);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Premium Interactive Hover & Keyboard Focus Feedback
+   ========================================================================== */
+
+.et-card-interactive {
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.et-card-interactive:hover,
+.et-card-interactive:focus-within {
+  transform: translateY(-3px);
+  border-color: var(--et-forest-green);
+  background-color: color-mix(in srgb, var(--et-soft-mint) 26%, var(--et-surface-container-lowest));
+  box-shadow: 0 12px 24px -10px rgb(5 31 32 / 0.14), 0 4px 10px -6px rgb(22 56 50 / 0.08);
+}
+
+.et-card-interactive:focus-visible {
+  outline: 2px solid var(--et-primary);
+  outline-offset: 2px;
+}
+
+.dark .et-card-interactive:hover,
+.dark .et-card-interactive:focus-within {
+  border-color: var(--et-sage-green);
+  background-color: color-mix(in srgb, var(--et-sage-green) 9%, var(--et-surface-container-lowest));
+  box-shadow: 0 14px 28px -10px rgb(0 0 0 / 0.58), 0 4px 12px -6px rgb(142 182 155 / 0.12);
+}
+
+.et-arrow-shift {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.et-card-interactive:hover .et-arrow-shift,
+.et-card-interactive:focus-within .et-arrow-shift,
+.group:hover .et-arrow-shift,
+.group:focus-visible .et-arrow-shift {
+  transform: translateX(4px);
+}
+
+.et-admin-card-interactive {
+  transition:
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.et-admin-card-interactive:hover,
+.et-admin-card-interactive:focus-within {
+  border-color: color-mix(in srgb, var(--et-forest-green) 65%, var(--et-outline-variant));
+  background-color: color-mix(in srgb, var(--et-soft-mint) 18%, var(--et-surface-container-lowest));
+  box-shadow: 0 4px 12px -4px rgb(5 31 32 / 0.08);
+}
+
+.dark .et-admin-card-interactive:hover,
+.dark .et-admin-card-interactive:focus-within {
+  border-color: color-mix(in srgb, var(--et-sage-green) 65%, var(--et-outline-variant));
+  background-color: color-mix(in srgb, var(--et-sage-green) 7%, var(--et-surface-container-lowest));
+  box-shadow: 0 4px 14px -4px rgb(0 0 0 / 0.45);
+}
+
+.et-table-row {
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.et-table-row:hover {
+  background-color: color-mix(in srgb, var(--et-soft-mint) 22%, transparent);
+}
+
+.dark .et-table-row:hover {
+  background-color: color-mix(in srgb, var(--et-sage-green) 8%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .et-card-interactive:hover,
+  .et-card-interactive:focus-within,
+  .et-card-interactive:hover .et-arrow-shift,
+  .et-card-interactive:focus-within .et-arrow-shift,
+  .group:hover .et-arrow-shift,
+  .group:focus-visible .et-arrow-shift {
+    transform: none !important;
+  }
+}
