@@ -69,6 +69,12 @@
   --et-chart-3: #8EB69B;
   --et-chart-4: #7C554A;
   --et-chart-5: #5C7E76;
+
+  /* Scrollbar Tokens (Light — Sandal Track & Subtle Forest Green Thumb) */
+  --et-scrollbar-track: #E9D8B8;
+  --et-scrollbar-thumb: rgb(37 77 53 / 0.34);
+  --et-scrollbar-thumb-hover: rgb(37 77 53 / 0.56);
+  --et-scrollbar-thumb-active: rgb(37 77 53 / 0.72);
 }
 
 .dark {
@@ -118,6 +124,12 @@
   --et-chart-3: #DAF1DE;
   --et-chart-4: #C98A78;
   --et-chart-5: #7FA39A;
+
+  /* Scrollbar Tokens (Dark — Midnight Track & Subtle Sage Green Thumb) */
+  --et-scrollbar-track: #0A0A0A;
+  --et-scrollbar-thumb: rgb(142 182 155 / 0.32);
+  --et-scrollbar-thumb-hover: rgb(142 182 155 / 0.52);
+  --et-scrollbar-thumb-active: rgb(142 182 155 / 0.68);
 }
 
 /* Public Website Light-Mode Theme (Warm Sandal Beige & Dark Forest Green Typography) */
@@ -241,6 +253,45 @@
   :focus-visible {
     outline: 2px solid var(--et-primary);
     outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   Themed Slim Scrollbars (Public Website & Admin Dashboard)
+   ========================================================================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: var(--et-scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--et-scrollbar-thumb);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--et-scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--et-scrollbar-thumb-active);
+}
+
+::-webkit-scrollbar-corner {
+  background-color: var(--et-scrollbar-track);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--et-scrollbar-thumb) var(--et-scrollbar-track);
   }
 }
 
