@@ -92,7 +92,7 @@ export default function CurrentAffairsManagementPage() {
     setTamilTitle('');
     setSlug('');
     setTopic('Polity');
-    setExamRelevanceText('TNPSC Group 2, UPSC Prelims');
+    setExamRelevanceText('');
     setPublishedDate(new Date().toISOString().slice(0, 10));
     setReadTimeMinutes(4);
     setSummary('');

@@ -35,10 +35,10 @@ const FAQ_ITEMS = [
   },
   {
     id: 'faq-5',
-    title: 'Are my test scores stored permanently on a server right now?',
-    subtitle: 'Demonstration Architecture',
+    title: 'Are my test scores stored permanently on a server?',
+    subtitle: 'Server-Side Grading & Privacy',
     content:
-      'This frontend preview stores your active attempt and score in temporary browser memory for the current session only. Persistent learner accounts and server-side grading connect through backend APIs in production.',
+      'Mock tests do not require a learner account. Your responses and final score are graded and stored on the server by the ExamThala backend, while your browser keeps only the session attempt reference needed to resume or review your result.',
   },
 ];
 

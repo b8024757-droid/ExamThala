@@ -244,7 +244,7 @@ export default function ContactPage() {
                 <MapPin className="h-4 w-4 shrink-0 text-primary mt-0.5" />
                 <div>
                   <div className="font-semibold text-on-surface">Location</div>
-                  <div>{settings?.cityLocation || 'Tamil Nadu, India'}</div>
+                  <div>{settings?.cityLocation || 'Not configured'}</div>
                 </div>
               </div>
             </CardContent>

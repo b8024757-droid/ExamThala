@@ -45,8 +45,8 @@ export default function QuestionBankPdfImportPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [bulkSubject, setBulkSubject] = useState('Indian Polity');
-  const [bulkTopic, setBulkTopic] = useState('Revised Topic');
+  const [bulkSubject, setBulkSubject] = useState('');
+  const [bulkTopic, setBulkTopic] = useState('');
   const [mutatingId, setMutatingId] = useState<string | null>(null);
   const [bulkSaving, setBulkSaving] = useState(false);
 
@@ -111,7 +111,13 @@ export default function QuestionBankPdfImportPage() {
   };
 
   const handleBulkCategorize = async () => {
-    if (selectedIds.length === 0 || bulkSaving) return;
+    if (
+      selectedIds.length === 0 ||
+      bulkSaving ||
+      (!bulkSubject.trim() && !bulkTopic.trim())
+    ) {
+      return;
+    }
     setBulkSaving(true);
     try {
       const res = await adminCbtApi.bulkCategorize({
@@ -285,7 +291,11 @@ export default function QuestionBankPdfImportPage() {
                 placeholder="Topic"
                 className="h-8 w-full sm:w-44"
               />
-              <Button size="sm" disabled={bulkSaving} onClick={handleBulkCategorize}>
+              <Button
+                size="sm"
+                disabled={bulkSaving || (!bulkSubject.trim() && !bulkTopic.trim())}
+                onClick={handleBulkCategorize}
+              >
                 {bulkSaving ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (

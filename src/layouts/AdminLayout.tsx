@@ -424,7 +424,7 @@ export function AdminLayout() {
           </div>
 
           <div className="border-t border-outline-variant/60 bg-surface-container-low px-4 py-1.5 text-[11px] text-on-surface-variant sm:px-6">
-            Authenticated backend session as <strong>{user.displayName}</strong> ({user.roleName || user.roleCode || 'Staff'}) — Phase 7D complete (all public and administrative modules connected to the Spring Boot API).
+            Authenticated backend session as <strong>{user.displayName}</strong> ({user.roleName || user.roleCode || 'Staff'})
           </div>
         </header>
 

@@ -1,8 +1,8 @@
 // ============================================================================
 // ExamThala Unified Data Contracts
 // Shared between Public Exam Prep Portal and Internal Admin Console
-// NOTE: Frontend demo store is temporary and in-memory only; authoritative
-// persistence, authentication, and scoring require a backend API.
+// Authoritative persistence, authentication, and scoring are handled by the
+// ExamThala Spring Boot backend API.
 // ============================================================================
 
 export type EditorialStatus =
