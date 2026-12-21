@@ -73,7 +73,7 @@ class AuthServiceTest {
                 "ExamThala API",
                 "test",
                 new AppProperties.CorsProperties("http://localhost:3000", "GET,POST", "Content-Type", "X-Request-Id", true, 3600),
-                new AppProperties.PdfProperties(25, "")
+                new AppProperties.PdfProperties(25, "", null, null, null, null, null, null, null, null, null, null, null, null, null)
         );
 
         authService = new AuthService(
@@ -213,6 +213,6 @@ class AuthServiceTest {
         role.setCode(roleCode);
         role.setName(roleCode);
         role.setPermissions(Set.of(perm));
-        return new UserRole(user, role, true, user);
+        return new UserRole(user, role, true);
     }
 }

@@ -92,7 +92,7 @@ public class MockTestValidationService {
 
         List<String> orderedQuestionIds = new ArrayList<>();
         for (TestVersionSection section : sections) {
-            section.getSectionQuestions().stream()
+            section.getQuestions().stream()
                     .sorted(Comparator.comparingInt(TestVersionSectionQuestion::getQuestionOrder))
                     .map(TestVersionSectionQuestion::getQuestionId)
                     .forEach(orderedQuestionIds::add);

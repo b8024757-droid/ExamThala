@@ -90,10 +90,38 @@ public class UserRbacMapper {
         return new PermissionResponse(
                 permission.getId(),
                 permission.getCode(),
-                permission.getName(),
+                formatPermissionName(permission.getCode()),
                 permission.getModule(),
                 permission.getDescription()
         );
+    }
+
+    private String formatPermissionName(String code) {
+        if (code == null || code.isBlank()) {
+            return "";
+        }
+        String[] segments = code.trim().split(":");
+        StringBuilder formatted = new StringBuilder();
+        for (int i = 0; i < segments.length; i++) {
+            if (i > 0) {
+                formatted.append(": ");
+            }
+            String[] words = segments[i].split("_");
+            for (int j = 0; j < words.length; j++) {
+                String word = words[j];
+                if (word.isEmpty()) {
+                    continue;
+                }
+                if (j > 0) {
+                    formatted.append(' ');
+                }
+                formatted.append(Character.toUpperCase(word.charAt(0)));
+                if (word.length() > 1) {
+                    formatted.append(word.substring(1).toLowerCase(java.util.Locale.ROOT));
+                }
+            }
+        }
+        return formatted.toString();
     }
 
     public SecurityAuditEventResponse toSecurityAuditEventResponse(SecurityAuditEvent event) {

@@ -36,6 +36,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
+import tools.jackson.databind.json.JsonMapper;
 
 class PdfImportJobServiceTest {
 
@@ -64,7 +65,7 @@ class PdfImportJobServiceTest {
 
         PdfImportJobService service = new PdfImportJobService(
                 jobRepo, ocrRepo, extRepo, qRepo, examService, validator, storage, worker,
-                new QuestionDuplicateDetector(), new PdfImportMapper(), new CbtMapper(), queryHelper, audit
+                new QuestionDuplicateDetector(), new PdfImportMapper(), new CbtMapper(JsonMapper.builder().build()), queryHelper, audit
         );
         return new Fixture(service, jobRepo, ocrRepo, extRepo, qRepo, storage, worker, audit);
     }

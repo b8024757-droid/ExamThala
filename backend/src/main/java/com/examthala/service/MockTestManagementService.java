@@ -302,7 +302,7 @@ public class MockTestManagementService {
             secCopy.setTitle(srcSec.getTitle());
             secCopy.setSubject(srcSec.getSubject());
 
-            List<TestVersionSectionQuestion> srcQuestions = srcSec.getSectionQuestions().stream()
+            List<TestVersionSectionQuestion> srcQuestions = srcSec.getQuestions().stream()
                     .sorted(Comparator.comparingInt(TestVersionSectionQuestion::getQuestionOrder))
                     .toList();
             for (int qIdx = 0; qIdx < srcQuestions.size(); qIdx++) {
@@ -312,7 +312,7 @@ public class MockTestManagementService {
                 sq.setTestVersionId(savedVersion.getId());
                 sq.setQuestionId(srcQuestions.get(qIdx).getQuestionId());
                 sq.setQuestionOrder(qIdx + 1);
-                secCopy.getSectionQuestions().add(sq);
+                secCopy.getQuestions().add(sq);
             }
             savedVersion.getSections().add(secCopy);
         }
@@ -494,7 +494,7 @@ public class MockTestManagementService {
 
         Set<String> allQuestionIds = new HashSet<>();
         for (TestVersionSection sec : sections) {
-            sec.getSectionQuestions().forEach(sq -> allQuestionIds.add(sq.getQuestionId()));
+            sec.getQuestions().forEach(sq -> allQuestionIds.add(sq.getQuestionId()));
         }
         Map<String, Question> questionsById = new HashMap<>();
         questionRepository.findAllById(allQuestionIds).forEach(q -> questionsById.put(q.getId(), q));
@@ -502,7 +502,7 @@ public class MockTestManagementService {
         List<TestVersionQuestionSnapshot> snapshots = new ArrayList<>();
         int globalOrder = 1;
         for (TestVersionSection sec : sections) {
-            List<TestVersionSectionQuestion> secQuestions = sec.getSectionQuestions().stream()
+            List<TestVersionSectionQuestion> secQuestions = sec.getQuestions().stream()
                     .sorted(Comparator.comparingInt(TestVersionSectionQuestion::getQuestionOrder))
                     .toList();
             for (TestVersionSectionQuestion sq : secQuestions) {
@@ -600,7 +600,7 @@ public class MockTestManagementService {
                 mapping.setTestVersionId(version.getId());
                 mapping.setQuestionId(qIds.get(qIdx).trim());
                 mapping.setQuestionOrder(qIdx + 1);
-                section.getSectionQuestions().add(mapping);
+                section.getQuestions().add(mapping);
             }
             version.getSections().add(section);
         }

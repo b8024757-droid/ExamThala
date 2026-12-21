@@ -96,7 +96,7 @@ public class SuperAdminBootstrapService {
         user.setTokenVersion(0);
         user = userRepository.save(user);
 
-        UserRole userRole = new UserRole(user, superAdminRole, true, user);
+        UserRole userRole = new UserRole(user, superAdminRole, true);
         userRoleRepository.save(userRole);
 
         lock.setCompletedAt(now);

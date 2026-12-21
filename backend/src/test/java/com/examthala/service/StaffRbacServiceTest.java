@@ -145,7 +145,7 @@ class StaffRbacServiceTest {
         User user = activeUser("u-1");
         when(userRepository.findByIdForUpdate("u-1")).thenReturn(Optional.of(user));
         when(userRoleRepository.findByUserIdWithRolesAndPermissions("u-1"))
-                .thenReturn(List.of(new UserRole(user, role("r-super", "SUPER_ADMIN"), true, user)));
+                .thenReturn(List.of(new UserRole(user, role("r-super", "SUPER_ADMIN"), true)));
 
         assertThatThrownBy(() -> service.updateUserStatus(superAdmin, "u-1", new UpdateUserStatusRequest("suspended"), request))
                 .isInstanceOf(ConflictException.class)
@@ -154,7 +154,7 @@ class StaffRbacServiceTest {
         User otherSuperAdmin = activeUser("u-2");
         when(userRepository.findByIdForUpdate("u-2")).thenReturn(Optional.of(otherSuperAdmin));
         when(userRoleRepository.findByUserIdWithRolesAndPermissions("u-2"))
-                .thenReturn(List.of(new UserRole(otherSuperAdmin, role("r-super", "SUPER_ADMIN"), true, user)));
+                .thenReturn(List.of(new UserRole(otherSuperAdmin, role("r-super", "SUPER_ADMIN"), true)));
         when(userRoleRepository.countActiveUsersByRoleCode("SUPER_ADMIN")).thenReturn(1L);
 
         assertThatThrownBy(() -> service.updateUserStatus(superAdmin, "u-2", new UpdateUserStatusRequest("suspended"), request))
@@ -172,7 +172,7 @@ class StaffRbacServiceTest {
         when(userRepository.findByIdForUpdate("u-1")).thenReturn(Optional.of(user));
         when(roleRepository.findByIdWithPermissions("r-editor")).thenReturn(Optional.of(editorRole));
         when(userRoleRepository.findByUserIdWithRolesAndPermissions("u-1"))
-                .thenReturn(List.of(new UserRole(user, superRole, true, user)));
+                .thenReturn(List.of(new UserRole(user, superRole, true)));
         when(userRoleRepository.countActiveUsersByRoleCode("SUPER_ADMIN")).thenReturn(1L);
 
         assertThatThrownBy(() -> service.updateUserRole(superAdmin, "u-1", new UpdateUserRoleRequest("r-editor"), request))

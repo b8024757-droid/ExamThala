@@ -258,7 +258,7 @@ public class CbtMapper {
                         section.getId(),
                         section.getTitle(),
                         section.getSubject(),
-                        section.getSectionQuestions().stream()
+                        section.getQuestions().stream()
                                 .sorted(Comparator.comparingInt(TestVersionSectionQuestion::getQuestionOrder))
                                 .map(TestVersionSectionQuestion::getQuestionId)
                                 .toList()
@@ -324,7 +324,7 @@ public class CbtMapper {
                         sec.getId(),
                         sec.getTitle(),
                         sec.getSubject(),
-                        sec.getSectionQuestions().size()
+                        sec.getQuestions().size()
                 ))
                 .toList();
 

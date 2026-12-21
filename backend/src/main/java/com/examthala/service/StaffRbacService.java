@@ -172,7 +172,7 @@ public class StaffRbacService {
         newUser = userRepository.save(newUser);
 
         User inviter = userRepository.findById(actor.getId()).orElse(null);
-        UserRole assignment = new UserRole(newUser, targetRole, true, inviter);
+        UserRole assignment = new UserRole(newUser, targetRole, true);
         userRoleRepository.save(assignment);
 
         long expirationHours = Math.max(1, authSecurityProperties.invitationExpirationHours());
@@ -304,8 +304,7 @@ public class StaffRbacService {
         userRoleRepository.deleteByUserId(user.getId());
         userRoleRepository.flush();
 
-        User assignedBy = userRepository.findById(actor.getId()).orElse(null);
-        UserRole updatedRole = new UserRole(user, targetRole, true, assignedBy);
+        UserRole updatedRole = new UserRole(user, targetRole, true);
         userRoleRepository.save(updatedRole);
 
         // Immediately invalidate existing JWTs and refresh sessions on permission/role change.

@@ -139,7 +139,7 @@ class MockTestValidationServiceTest {
                 sq.setTestVersionId(version.getId());
                 sq.setQuestionId(questionIds.get(i));
                 sq.setQuestionOrder(i + 1);
-                section.getSectionQuestions().add(sq);
+                section.getQuestions().add(sq);
             }
             version.getSections().add(section);
         }
