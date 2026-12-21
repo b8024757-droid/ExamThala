@@ -1,0 +1,146 @@
+spring:
+  application:
+    name: examthala-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:examthala}?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&sslMode=${DB_SSL_MODE:PREFERRED}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${DB_CONNECTION_POOL_MAX:10}
+      minimum-idle: ${DB_CONNECTION_POOL_MIN:2}
+      connection-timeout: 15000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      pool-name: ExamThalaHikariPool
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+        order_inserts: true
+        order_updates: true
+        connection:
+          characterEncoding: utf8mb4
+          useUnicode: true
+
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: false
+    validate-on-migrate: ${FLYWAY_VALIDATE_ON_MIGRATE:true}
+    locations: classpath:db/migration
+    encoding: UTF-8
+
+  jackson:
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
+    time-zone: UTC
+    default-property-inclusion: non_null
+
+  servlet:
+    multipart:
+      max-file-size: ${PDF_UPLOAD_MAX_SIZE_MB:25}MB
+      max-request-size: ${PDF_UPLOAD_MAX_SIZE_MB:25}MB
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED:false}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:false}
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+app:
+  name: ExamThala API
+  version: 0.1.0-SNAPSHOT
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+    allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+    allowed-headers: Authorization,Content-Type,X-Request-Id,X-XSRF-TOKEN,X-Attempt-Token,Accept
+    exposed-headers: X-Request-Id
+    allow-credentials: ${CORS_ALLOW_CREDENTIALS:true}
+    max-age-seconds: 3600
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      issuer: ${JWT_ISSUER:examthala-api}
+      audience: ${JWT_AUDIENCE:examthala-admin}
+      access-token-expiration-minutes: ${JWT_ACCESS_EXPIRATION_MINUTES:15}
+      refresh-token-expiration-days: ${JWT_REFRESH_EXPIRATION_DAYS:7}
+    cookie:
+      refresh-cookie-name: ${REFRESH_COOKIE_NAME:examthala_rt}
+      secure: ${COOKIE_SECURE:true}
+      same-site: ${COOKIE_SAME_SITE:Lax}
+    auth:
+      max-failed-login-attempts: ${AUTH_MAX_FAILED_LOGIN_ATTEMPTS:5}
+      lockout-duration-minutes: ${AUTH_LOCKOUT_DURATION_MINUTES:15}
+      invitation-expiration-hours: ${AUTH_INVITATION_EXPIRATION_HOURS:48}
+      login-rate-limit-per-minute: ${AUTH_LOGIN_RATE_LIMIT_PER_MINUTE:20}
+      bootstrap-super-admin-enabled: ${BOOTSTRAP_SUPER_ADMIN_ENABLED:false}
+  pdf:
+    max-size-mb: ${PDF_UPLOAD_MAX_SIZE_MB:25}
+    max-pages: ${PDF_MAX_PAGES:100}
+    storage-base-dir: ${PDF_STORAGE_BASE_DIR:}
+    retention-days: ${PDF_RETENTION_DAYS:30}
+    worker-pool-size: ${PDF_WORKER_POOL_SIZE:2}
+    worker-queue-capacity: ${PDF_WORKER_QUEUE_CAPACITY:20}
+    job-timeout-seconds: ${PDF_JOB_TIMEOUT_SECONDS:300}
+    ocr-enabled: ${PDF_OCR_ENABLED:true}
+    ocr-executable: ${PDF_OCR_EXECUTABLE:tesseract}
+    ocr-dpi: ${PDF_OCR_DPI:200}
+    ocr-page-timeout-seconds: ${PDF_OCR_PAGE_TIMEOUT_SECONDS:30}
+    ocr-max-pages: ${PDF_OCR_MAX_PAGES:25}
+    ocr-languages: ${PDF_OCR_LANGUAGES:eng+tam}
+    ocr-min-digital-text-chars: ${PDF_OCR_MIN_DIGITAL_TEXT_CHARS:40}
+    stale-recovery-minutes: ${PDF_STALE_RECOVERY_MINUTES:10}
+  seo:
+    production-indexing-enabled: ${SEO_PRODUCTION_INDEXING_ENABLED:false}
+  ads:
+    adsense-enabled: ${ADSENSE_ENABLED:false}
+    adsense-publisher-id: ${ADSENSE_PUBLISHER_ID:}
+    adsense-auto-ads-enabled: ${ADSENSE_AUTO_ADS_ENABLED:false}
+  study-resources:
+    max-size-mb: ${STUDY_RESOURCE_MAX_SIZE_MB:25}
+    storage-base-dir: ${STUDY_RESOURCE_STORAGE_BASE_DIR:}
+  contact:
+    rate-limit-per-ip-per-10-min: ${CONTACT_RATE_LIMIT_PER_IP_10M:5}
+    rate-limit-per-email-per-10-min: ${CONTACT_RATE_LIMIT_PER_EMAIL_10M:3}
+    email-notifications-enabled: ${CONTACT_EMAIL_NOTIFICATIONS_ENABLED:false}
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.examthala: ${LOG_LEVEL_APP:INFO}
+    org.springframework.security: WARN

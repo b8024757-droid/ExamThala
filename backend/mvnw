@@ -1,0 +1,96 @@
+#!/bin/sh
+# ----------------------------------------------------------------------------
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# ----------------------------------------------------------------------------
+# Apache Maven Wrapper (only-script) startup script for Linux/macOS
+# ----------------------------------------------------------------------------
+
+set -e
+
+basedir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
+props_file="$basedir/.mvn/wrapper/maven-wrapper.properties"
+
+if [ ! -f "$props_file" ]; then
+  echo "ERROR: Missing $props_file" >&2
+  exit 1
+fi
+
+distributionUrl="$(grep -E '^[[:space:]]*distributionUrl=' "$props_file" | head -n 1 | cut -d '=' -f 2- | tr -d '\r')"
+distributionSha256Sum="$(grep -E '^[[:space:]]*distributionSha256Sum=' "$props_file" | head -n 1 | cut -d '=' -f 2- | tr -d '\r' || true)"
+
+if [ -z "$distributionUrl" ]; then
+  echo "ERROR: distributionUrl is not configured in $props_file" >&2
+  exit 1
+fi
+
+maven_user_home="${MAVEN_USER_HOME:-$HOME/.m2}"
+archive_name="${distributionUrl##*/}"
+dist_name="${archive_name%-bin.zip}"
+dist_name="${dist_name%.zip}"
+install_base="$maven_user_home/wrapper/dists/$dist_name"
+maven_home="$install_base/$dist_name"
+maven_bin="$maven_home/bin/mvn"
+
+if [ ! -x "$maven_bin" ]; then
+  mkdir -p "$install_base"
+  tmp_zip="$install_base/$archive_name.tmp"
+  rm -f "$tmp_zip"
+
+  echo "Downloading Apache Maven from $distributionUrl ..." >&2
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$distributionUrl" -o "$tmp_zip"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "$tmp_zip" "$distributionUrl"
+  else
+    echo "ERROR: Either curl or wget is required to download Maven." >&2
+    exit 1
+  fi
+
+  if [ -n "$distributionSha256Sum" ]; then
+    if command -v sha256sum >/dev/null 2>&1; then
+      actual_sum="$(sha256sum "$tmp_zip" | awk '{print $1}')"
+    elif command -v shasum >/dev/null 2>&1; then
+      actual_sum="$(shasum -a 256 "$tmp_zip" | awk '{print $1}')"
+    else
+      echo "ERROR: sha256sum or shasum is required to verify Maven archive integrity." >&2
+      rm -f "$tmp_zip"
+      exit 1
+    fi
+    if [ "$actual_sum" != "$distributionSha256Sum" ]; then
+      echo "ERROR: SHA-256 verification failed for $archive_name" >&2
+      echo "Expected: $distributionSha256Sum" >&2
+      echo "Actual:   $actual_sum" >&2
+      rm -f "$tmp_zip"
+      exit 1
+    fi
+  fi
+
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -qo "$tmp_zip" -d "$install_base"
+  elif command -v jar >/dev/null 2>&1; then
+    (cd "$install_base" && jar -xf "$tmp_zip")
+  else
+    echo "ERROR: unzip or jar is required to extract $archive_name." >&2
+    rm -f "$tmp_zip"
+    exit 1
+  fi
+  rm -f "$tmp_zip"
+  chmod +x "$maven_bin"
+fi
+
+exec "$maven_bin" "$@"
