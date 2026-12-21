@@ -48,7 +48,7 @@ class LocalStudyResourceStorageServiceTest {
     }
 
     @Test
-    void rejectsPathTraversalAndOverlappingPdfImportRoot() {
+    void rejectsOverlappingPdfImportRoot() {
         Path sharedRoot = tempDir.resolve("shared-root");
         AppProperties overlappingProps = new AppProperties(
                 "ExamThala", "1.0", null,
@@ -60,13 +60,37 @@ class LocalStudyResourceStorageServiceTest {
         LocalStudyResourceStorageService overlappingStorage =
                 new LocalStudyResourceStorageService(overlappingProps, new MockEnvironment());
 
-        assertThatThrownBy(() -> overlappingStorage.store(
-                UUID.randomUUID().toString(), UUID.randomUUID().toString(), "data".getBytes(StandardCharsets.UTF_8)))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("isolated");
+        String resourceId = UUID.randomUUID().toString();
+        String fileId = UUID.randomUUID().toString();
+        String validStorageKey = "resources/2026/01/" + resourceId + "/" + fileId + ".pdf";
 
-        assertThatThrownBy(() -> overlappingStorage.openStream("../../etc/passwd"))
-                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> overlappingStorage.store(
+                resourceId, fileId, "data".getBytes(StandardCharsets.UTF_8)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("STUDY_RESOURCE_STORAGE_BASE_DIR must be isolated from PDF_STORAGE_BASE_DIR.");
+
+        assertThatThrownBy(() -> overlappingStorage.openStream(validStorageKey))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("STUDY_RESOURCE_STORAGE_BASE_DIR must be isolated from PDF_STORAGE_BASE_DIR.");
+    }
+
+    @Test
+    void rejectsPathTraversalWithIsolatedStorageDirectories() {
+        Path pdfRoot = tempDir.resolve("private-pdf-imports");
+        Path resourceRoot = tempDir.resolve("study-resources");
+        AppProperties isolatedProps = new AppProperties(
+                "ExamThala", "1.0", null,
+                new AppProperties.PdfProperties(25, pdfRoot.toString(), null, null, null, null, null, null, null, null, null, null, null, null, null),
+                null, null,
+                new AppProperties.StudyResourceStorageProperties(25, resourceRoot.toString()),
+                null
+        );
+        LocalStudyResourceStorageService isolatedStorage =
+                new LocalStudyResourceStorageService(isolatedProps, new MockEnvironment());
+
+        assertThatThrownBy(() -> isolatedStorage.openStream("../../etc/passwd"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Invalid study resource storage reference.");
     }
 
     @Test
