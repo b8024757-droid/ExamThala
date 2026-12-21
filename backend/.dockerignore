@@ -1,0 +1,15 @@
+target
+.git
+.env
+.env.*
+!.env.example
+uploads
+data
+storage
+*.log
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+docs
+.idea
+.vscode
+.DS_Store

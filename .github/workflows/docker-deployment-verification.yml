@@ -1,0 +1,511 @@
+name: ExamThala Docker Deployment Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: examthala-docker-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-deployment-check:
+    name: Validate Docker Compose, Images, MySQL, Flyway, Nginx & OCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: examthala-ci-docker
+      FRONTEND_PORT: '18080'
+      REPORT_DIR: reports/docker-verification
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare report directory and ephemeral CI-only .env
+        run: |
+          mkdir -p "${REPORT_DIR}"
+
+          MYSQL_ROOT_PW="CiRoot!$(openssl rand -hex 10)Aa9"
+          DB_PW="CiDb!$(openssl rand -hex 10)Aa9"
+          JWT_VAL="$(openssl rand -base64 48 | tr -d '\n')"
+          ADMIN_EMAIL="ci-docker-admin@examthala.example"
+          ADMIN_PW="CiBoot!$(openssl rand -hex 10)Aa9"
+
+          echo "::add-mask::${MYSQL_ROOT_PW}"
+          echo "::add-mask::${DB_PW}"
+          echo "::add-mask::${JWT_VAL}"
+          echo "::add-mask::${ADMIN_PW}"
+
+          echo "CI_ADMIN_EMAIL=${ADMIN_EMAIL}" >> "$GITHUB_ENV"
+          echo "CI_ADMIN_PASSWORD=${ADMIN_PW}" >> "$GITHUB_ENV"
+          echo "CI_DB_USER=examthala_ci" >> "$GITHUB_ENV"
+          echo "CI_DB_NAME=examthala_ci" >> "$GITHUB_ENV"
+          echo "CI_DB_PASSWORD=${DB_PW}" >> "$GITHUB_ENV"
+          echo "CI_MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PW}" >> "$GITHUB_ENV"
+          echo "CI_JWT_SECRET=${JWT_VAL}" >> "$GITHUB_ENV"
+
+          cat > .env <<EOF
+          SPRING_PROFILES_ACTIVE=prod
+          SERVER_PORT=8080
+          FRONTEND_PORT=${FRONTEND_PORT}
+          VITE_API_BASE_URL=
+          MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PW}
+          DB_HOST=mysql
+          DB_PORT=3306
+          DB_NAME=examthala_ci
+          DB_USERNAME=examthala_ci
+          DB_PASSWORD=${DB_PW}
+          DB_SSL_MODE=REQUIRED
+          DB_CONNECTION_POOL_MAX=10
+          DB_CONNECTION_POOL_MIN=2
+          FLYWAY_ENABLED=true
+          FLYWAY_VALIDATE_ON_MIGRATE=true
+          JWT_SECRET=${JWT_VAL}
+          JWT_ISSUER=examthala-api
+          JWT_AUDIENCE=examthala-admin
+          JWT_ACCESS_EXPIRATION_MINUTES=15
+          JWT_REFRESH_EXPIRATION_DAYS=7
+          REFRESH_COOKIE_NAME=examthala_rt
+          COOKIE_SECURE=true
+          COOKIE_SAME_SITE=Lax
+          CORS_ALLOWED_ORIGINS=https://docker-verify.examthala.example
+          CORS_ALLOW_CREDENTIALS=true
+          BOOTSTRAP_SUPER_ADMIN_ENABLED=false
+          SPRINGDOC_API_DOCS_ENABLED=false
+          SPRINGDOC_SWAGGER_UI_ENABLED=false
+          PDF_STORAGE_BASE_DIR=/var/lib/examthala/pdf-imports
+          STUDY_RESOURCE_STORAGE_BASE_DIR=/var/lib/examthala/study-resources
+          PDF_UPLOAD_MAX_SIZE_MB=25
+          STUDY_RESOURCE_MAX_SIZE_MB=25
+          PDF_OCR_ENABLED=true
+          PDF_OCR_EXECUTABLE=tesseract
+          PDF_OCR_LANGUAGES=eng+tam
+          SEO_PRODUCTION_INDEXING_ENABLED=false
+          ADSENSE_ENABLED=false
+          ADSENSE_PUBLISHER_ID=
+          ADSENSE_AUTO_ADS_ENABLED=false
+          LOG_LEVEL_ROOT=WARN
+          LOG_LEVEL_APP=INFO
+          EOF
+          chmod 600 .env
+          echo "Ephemeral CI .env prepared (secrets masked)." | tee -a "${REPORT_DIR}/summary.log"
+
+      - name: Validate Docker Compose configuration & security invariants
+        run: |
+          docker compose config -q
+          COMPOSE_RENDERED="$(docker compose config)"
+
+          # Verify internal database isolation and no public MySQL/backend ports
+          python3 - <<'PY'
+          import json, subprocess, sys
+
+          raw = subprocess.check_output(["docker", "compose", "config", "--format", "json"], text=True)
+          cfg = json.loads(raw)
+
+          services = cfg.get("services", {})
+          for req in ("mysql", "backend", "frontend"):
+              assert req in services, f"Missing service: {req}"
+
+          # Ensure mysql and backend do not publish host ports
+          assert not services["mysql"].get("ports"), "MySQL must not expose public host ports in default compose."
+          assert not services["backend"].get("ports"), "Backend must not expose public host ports in default compose."
+
+          # Ensure mysql is strictly on internal network
+          mysql_nets = set((services["mysql"].get("networks") or {}).keys())
+          assert "examthala_internal" in mysql_nets, "MySQL must join examthala_internal."
+          assert "examthala_edge" not in mysql_nets, "MySQL must not join examthala_edge."
+
+          # Ensure backend disables bootstrap & Swagger by default and isolates PDF dirs
+          be_env = services["backend"].get("environment") or {}
+          assert str(be_env.get("BOOTSTRAP_SUPER_ADMIN_ENABLED")).lower() == "false", "Bootstrap must be disabled by default."
+          assert str(be_env.get("SPRINGDOC_API_DOCS_ENABLED")).lower() == "false", "API docs must be disabled in prod."
+          assert str(be_env.get("SPRINGDOC_SWAGGER_UI_ENABLED")).lower() == "false", "Swagger UI must be disabled in prod."
+          assert be_env.get("DB_SSL_MODE") == "REQUIRED", "DB_SSL_MODE must default to REQUIRED."
+          assert be_env.get("SEO_PRODUCTION_INDEXING_ENABLED") == "false", "SEO indexing must default to false."
+          assert be_env.get("ADSENSE_ENABLED") == "false", "AdSense must default to false."
+          pdf_dir = be_env.get("PDF_STORAGE_BASE_DIR", "")
+          sr_dir = be_env.get("STUDY_RESOURCE_STORAGE_BASE_DIR", "")
+          assert pdf_dir and sr_dir and pdf_dir != sr_dir, "PDF and study resource storage directories must be distinct."
+          assert not pdf_dir.startswith(sr_dir + "/") and not sr_dir.startswith(pdf_dir + "/"), "Storage directories must not overlap."
+
+          # Verify distinct named volumes
+          vols = cfg.get("volumes") or {}
+          for v in ("examthala_mysql_data", "examthala_pdf_imports", "examthala_study_resources"):
+              assert v in vols, f"Missing named volume: {v}"
+
+          print("Docker Compose configuration & invariants OK.")
+          PY
+          echo "compose_config=PASS" | tee -a "${REPORT_DIR}/summary.log"
+          unset COMPOSE_RENDERED
+
+      - name: Build production backend and frontend Docker images
+        run: |
+          docker compose build --pull backend frontend
+          echo "docker_build=PASS" | tee -a "${REPORT_DIR}/summary.log"
+
+      - name: Audit built images for non-root users, zero mock API, zero credentials, and zero references
+        run: |
+          FRONTEND_IMG="$(docker compose config --format json | python3 -c "import json,sys; print(json.load(sys.stdin)['services']['frontend'].get('image') or '')")"
+          BACKEND_IMG="$(docker compose config --format json | python3 -c "import json,sys; print(json.load(sys.stdin)['services']['backend'].get('image') or '')")"
+          if [ -z "$FRONTEND_IMG" ]; then FRONTEND_IMG="${COMPOSE_PROJECT_NAME}-frontend"; fi
+          if [ -z "$BACKEND_IMG" ]; then BACKEND_IMG="${COMPOSE_PROJECT_NAME}-backend"; fi
+
+          # Check non-root image users & zero embedded credential env vars
+          python3 - "$FRONTEND_IMG" "$BACKEND_IMG" <<'PY'
+          import json, os, subprocess, sys
+
+          forbidden_env_keys = {
+              "DB_PASSWORD", "MYSQL_ROOT_PASSWORD", "JWT_SECRET",
+              "BOOTSTRAP_ADMIN_PASSWORD", "DEMO_ADMIN_PASSWORD", "ADSENSE_PUBLISHER_ID"
+          }
+          secret_values = [
+              v for k in ("CI_DB_PASSWORD", "CI_MYSQL_ROOT_PASSWORD", "CI_JWT_SECRET", "CI_ADMIN_PASSWORD")
+              if (v := os.environ.get(k))
+          ]
+
+          for img in sys.argv[1:]:
+              meta = json.loads(subprocess.check_output(["docker", "image", "inspect", img], text=True))[0]
+              cfg = meta.get("Config") or {}
+              user = str(cfg.get("User") or "").strip()
+              assert user and user not in ("0", "root", "0:0"), f"Image {img} must run as non-root user (found: '{user}')."
+              for env_entry in cfg.get("Env") or []:
+                  key, _, val = env_entry.partition("=")
+                  if key in forbidden_env_keys and val:
+                      raise AssertionError(f"Image {img} embeds sensitive env var {key}.")
+                  for sv in secret_values:
+                      if sv in val:
+                          raise AssertionError(f"Image {img} embeds a CI secret value in env var {key}.")
+              print(f"Image metadata OK: {img} (User={user})")
+          PY
+
+          TMP_AUDIT="$(mktemp -d)"
+          trap 'rm -rf "$TMP_AUDIT"; docker rm -f ci-audit-fe ci-audit-be >/dev/null 2>&1 || true' EXIT
+
+          # --- Audit frontend image filesystem & compiled bundle ---
+          docker create --name ci-audit-fe "$FRONTEND_IMG" >/dev/null
+          docker export ci-audit-fe | tar -t > "${TMP_AUDIT}/fe-files.txt"
+
+          if grep -iE '^(usr/share/nginx/html|app|workspace)/(references|backend|e2e|tests|server|node_modules|mockApi\.ts|server\.ts|bun\.lock)(/|$)' "${TMP_AUDIT}/fe-files.txt"; then
+            echo "::error::Forbidden file or directory found inside frontend image."
+            exit 1
+          fi
+          if grep -iE '(^|/)(mockApi\.ts|server\.ts|bun\.lock|\.env(\.[^/]*)?)$' "${TMP_AUDIT}/fe-files.txt"; then
+            echo "::error::Forbidden mock, lockfile, or .env file found inside frontend image."
+            exit 1
+          fi
+          grep -q 'usr/share/nginx/html/index.html' "${TMP_AUDIT}/fe-files.txt"
+          grep -q 'etc/nginx/conf.d/default.conf' "${TMP_AUDIT}/fe-files.txt"
+
+          mkdir -p "${TMP_AUDIT}/fe-html"
+          docker cp ci-audit-fe:/usr/share/nginx/html/. "${TMP_AUDIT}/fe-html/"
+          if grep -rnIE "localhost:8080|127\.0\.0\.1|JWT_SECRET|DB_PASSWORD|BOOTSTRAP_ADMIN_PASSWORD|DEMO_ADMIN_PASSWORD|in-memory-preview|createMockApiRouter|ca-pub-|adsbygoogle" "${TMP_AUDIT}/fe-html/"; then
+            echo "::error::Forbidden mock, credential, or placeholder pattern found in frontend dist bundle."
+            exit 1
+          fi
+
+          # --- Audit backend image filesystem & packaged JAR ---
+          docker create --name ci-audit-be "$BACKEND_IMG" >/dev/null
+          docker export ci-audit-be | tar -t > "${TMP_AUDIT}/be-files.txt"
+
+          if grep -iE '^(app|workspace|home/examthala)/(references|node_modules|e2e|tests|server|src|mockApi\.ts|server\.ts|bun\.lock)(/|$)' "${TMP_AUDIT}/be-files.txt"; then
+            echo "::error::Forbidden source, reference, or mock file found inside backend runtime image."
+            exit 1
+          fi
+          if grep -iE '(^|/)(references|mockApi\.ts|server\.ts|bun\.lock)(/|$)' "${TMP_AUDIT}/be-files.txt"; then
+            echo "::error::Forbidden reference or mock artifact found inside backend runtime image."
+            exit 1
+          fi
+          if grep -E '(^|/)\.env(\.[^/]*)?$' "${TMP_AUDIT}/be-files.txt"; then
+            echo "::error::Embedded .env file found inside backend runtime image."
+            exit 1
+          fi
+          grep -q 'app/app.jar' "${TMP_AUDIT}/be-files.txt"
+
+          docker cp ci-audit-be:/app/app.jar "${TMP_AUDIT}/app.jar"
+          python3 - "${TMP_AUDIT}/app.jar" <<'PY'
+          import sys, zipfile
+
+          with zipfile.ZipFile(sys.argv[1]) as zf:
+              names = zf.namelist()
+
+          migrations = sorted(n for n in names if n.startswith("BOOT-INF/classes/db/migration/V") and n.endswith(".sql"))
+          assert len(migrations) == 9, f"Expected 9 Flyway migrations (V1-V9) inside app.jar, found {len(migrations)}: {migrations}"
+          for bad in ("references/", "mockApi", "DEMO_ADMIN_PASSWORD", ".env"):
+              hits = [n for n in names if bad.lower() in n.lower()]
+              assert not hits, f"Unexpected entries matching '{bad}' in app.jar: {hits[:5]}"
+
+          print(f"Backend JAR audit OK ({len(migrations)} Flyway migrations present, zero forbidden entries).")
+          PY
+          echo "image_security_audit=PASS" | tee -a "${REPORT_DIR}/summary.log"
+
+      - name: Start temporary MySQL 8, Spring Boot backend, and Nginx frontend
+        run: |
+          docker compose up -d mysql backend
+
+          # Wait for MySQL and production backend container healthchecks
+          for i in $(seq 1 90); do
+            MYSQL_STATUS="$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q mysql)" 2>/dev/null || echo 'starting')"
+            BE_STATUS="$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q backend)" 2>/dev/null || echo 'starting')"
+            if [ "$MYSQL_STATUS" = "healthy" ] && [ "$BE_STATUS" = "healthy" ]; then
+              echo "MySQL and backend healthy on attempt $i" | tee -a "${REPORT_DIR}/summary.log"
+              break
+            fi
+            if [ "$BE_STATUS" = "unhealthy" ] || [ "$MYSQL_STATUS" = "unhealthy" ]; then
+              echo "::error::Container became unhealthy (mysql=${MYSQL_STATUS}, backend=${BE_STATUS})."
+              exit 1
+            fi
+            sleep 2
+          done
+
+          test "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q mysql)")" = "healthy"
+          test "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q backend)")" = "healthy"
+
+          docker compose up -d frontend
+          for i in $(seq 1 30); do
+            FE_STATUS="$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q frontend)" 2>/dev/null || echo 'starting')"
+            if [ "$FE_STATUS" = "healthy" ]; then
+              echo "Frontend Nginx healthy on attempt $i" | tee -a "${REPORT_DIR}/summary.log"
+              break
+            fi
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q frontend)")" = "healthy"
+          echo "compose_startup=PASS" | tee -a "${REPORT_DIR}/summary.log"
+
+      - name: Verify MySQL 8 TLS, utf8mb4, UTC, and Flyway V1-V9 migrations
+        run: |
+          DB_VARS="$(docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --ssl-mode=REQUIRED -u"$MYSQL_USER" "$MYSQL_DATABASE" -Nse "
+            SELECT @@character_set_server, @@collation_server, @@time_zone, @@have_ssl, @@require_secure_transport;
+          "')"
+          echo "mysql_vars=${DB_VARS}" | tee -a "${REPORT_DIR}/summary.log"
+          echo "$DB_VARS" | grep -q 'utf8mb4'
+          echo "$DB_VARS" | grep -q 'utf8mb4_unicode_ci'
+          echo "$DB_VARS" | grep -q 'YES'
+          echo "$DB_VARS" | grep -qE '(^|\s)(1|ON)(\s|$)'
+
+          MIGRATIONS="$(docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --ssl-mode=REQUIRED -u"$MYSQL_USER" "$MYSQL_DATABASE" -Nse "
+            SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1 AND version IS NOT NULL;
+          "')"
+          FAILED_MIGRATIONS="$(docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --ssl-mode=REQUIRED -u"$MYSQL_USER" "$MYSQL_DATABASE" -Nse "
+            SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0;
+          "')"
+          echo "flyway_successful_migrations=${MIGRATIONS}" | tee -a "${REPORT_DIR}/summary.log"
+          echo "flyway_failed_migrations=${FAILED_MIGRATIONS}" | tee -a "${REPORT_DIR}/summary.log"
+          test "$MIGRATIONS" -eq 9
+          test "$FAILED_MIGRATIONS" -eq 0
+          echo "mysql_and_flyway=PASS" | tee -a "${REPORT_DIR}/summary.log"
+
+      - name: Verify production backend health, Nginx API forwarding, SPA routing, and security headers
+        run: |
+          BASE_URL="http://127.0.0.1:${FRONTEND_PORT}"
+
+          # 1. Proxied /api/v1/health must reach real Spring Boot (not mock API)
+          HEALTH_JSON="$(curl -sf -H 'X-Forwarded-Proto: https' "${BASE_URL}/api/v1/health")"
+          echo "$HEALTH_JSON" | grep -q '"UP"'
+          if echo "$HEALTH_JSON" | grep -q 'in-memory-preview'; then
+            echo "::error::Nginx forwarded /api/v1/health to a mock API."
+            exit 1
+          fi
+
+          # 2. Proxied /actuator/health must return UP without exposing sensitive details
+          ACTUATOR_JSON="$(curl -sf "${BASE_URL}/actuator/health")"
+          echo "$ACTUATOR_JSON" | grep -q '"UP"'
+
+          # 3. Public bootstrap confirms AdSense & SEO indexing disabled in prod defaults
+          BOOTSTRAP_JSON="$(curl -sf -H 'X-Forwarded-Proto: https' "${BASE_URL}/api/v1/public/bootstrap")"
+          BOOTSTRAP_JSON="$BOOTSTRAP_JSON" python3 - <<'PY'
+          import json, os
+          data = json.loads(os.environ["BOOTSTRAP_JSON"])
+          assert data["adConfig"]["adsenseActive"] is False, "AdSense must be inactive by default."
+          assert len(data["adConfig"]["placements"]) == 11, "Expected 11 seeded ad placements."
+          for item in data["seoMetadata"]:
+              page_id = item.get("pageId")
+              assert item["effectiveAllowIndexing"] is False, f"Indexing must be disabled for {page_id}."
+          print("Public bootstrap safe defaults OK.")
+          PY
+
+          # 4. Protected admin API & disabled Swagger endpoints blocked via Nginx proxy
+          ADMIN_STATUS="$(curl -s -o /dev/null -w '%{http_code}' "${BASE_URL}/api/v1/admin/users")"
+          SWAGGER_DOCS_STATUS="$(curl -s -o /dev/null -w '%{http_code}' "${BASE_URL}/v3/api-docs")"
+          SWAGGER_UI_STATUS="$(curl -s -o /dev/null -w '%{http_code}' "${BASE_URL}/swagger-ui.html")"
+          echo "nginx_admin_unauth_status=${ADMIN_STATUS}" | tee -a "${REPORT_DIR}/summary.log"
+          echo "nginx_swagger_docs_status=${SWAGGER_DOCS_STATUS}" | tee -a "${REPORT_DIR}/summary.log"
+          echo "nginx_swagger_ui_status=${SWAGGER_UI_STATUS}" | tee -a "${REPORT_DIR}/summary.log"
+          test "$ADMIN_STATUS" = "401" -o "$ADMIN_STATUS" = "403"
+          test "$SWAGGER_DOCS_STATUS" = "401" -o "$SWAGGER_DOCS_STATUS" = "403" -o "$SWAGGER_DOCS_STATUS" = "404"
+          test "$SWAGGER_UI_STATUS" = "401" -o "$SWAGGER_UI_STATUS" = "403" -o "$SWAGGER_UI_STATUS" = "404"
+
+          # 5. SPA route fallback & security headers
+          HEADERS="$(curl -sI "${BASE_URL}/")"
+          echo "$HEADERS" | grep -iq '^x-content-type-options:.*nosniff'
+          echo "$HEADERS" | grep -iq '^x-frame-options:.*DENY'
+          echo "$HEADERS" | grep -iq '^referrer-policy:.*strict-origin-when-cross-origin'
+          echo "$HEADERS" | grep -iq '^x-robots-tag:.*noindex'
+
+          for route in "/" "/exams" "/mock-tests" "/admin/login" "/admin/seo"; do
+            CODE="$(curl -s -o /dev/null -w '%{http_code}' "${BASE_URL}${route}")"
+            echo "spa_route_${route}=${CODE}" | tee -a "${REPORT_DIR}/summary.log"
+            test "$CODE" = "200"
+            curl -sf "${BASE_URL}${route}" | grep -qi '<!doctype html>'
+          done
+
+          # 6. Dotfiles blocked
+          DOTFILE_CODE="$(curl -s -o /dev/null -w '%{http_code}' "${BASE_URL}/.env")"
+          test "$DOTFILE_CODE" = "403" -o "$DOTFILE_CODE" = "404"
+          echo "nginx_and_backend_checks=PASS" | tee -a "${REPORT_DIR}/summary.log"
+
+      - name: Verify English & Tamil Tesseract OCR availability and live backend ocr-status
+        run: |
+          # Container-level Tesseract verification
+          docker compose exec -T backend tesseract --version | head -n 2 | tee -a "${REPORT_DIR}/summary.log"
+          LANGS="$(docker compose exec -T backend tesseract --list-langs)"
+          echo "$LANGS" | tee -a "${REPORT_DIR}/tesseract-langs.log"
+          echo "$LANGS" | grep -qx 'eng'
+          echo "$LANGS" | grep -qx 'tam'
+
+          # Verify runtime env inside backend container
+          docker compose exec -T backend sh -c 'test "$PDF_OCR_ENABLED" = "true" && test "$PDF_OCR_LANGUAGES" = "eng+tam" && test "$PDF_OCR_EXECUTABLE" = "tesseract"'
+
+          # Verify documented one-time bootstrap flow and backend OCR status endpoint through Nginx
+          docker run --rm --name examthala-ci-bootcheck -d \
+            --network "${COMPOSE_PROJECT_NAME}_examthala_internal" \
+            -v "${COMPOSE_PROJECT_NAME}_examthala_pdf_imports:/var/lib/examthala/pdf-imports" \
+            -v "${COMPOSE_PROJECT_NAME}_examthala_study_resources:/var/lib/examthala/study-resources" \
+            -e SPRING_PROFILES_ACTIVE=prod \
+            -e SERVER_PORT=8089 \
+            -e DB_HOST=mysql -e DB_PORT=3306 -e DB_NAME="${CI_DB_NAME}" \
+            -e DB_USERNAME="${CI_DB_USER}" -e DB_PASSWORD="${CI_DB_PASSWORD}" -e DB_SSL_MODE=REQUIRED \
+            -e JWT_SECRET="${CI_JWT_SECRET}" \
+            -e CORS_ALLOWED_ORIGINS=https://docker-verify.examthala.example \
+            -e PDF_STORAGE_BASE_DIR=/var/lib/examthala/pdf-imports \
+            -e STUDY_RESOURCE_STORAGE_BASE_DIR=/var/lib/examthala/study-resources \
+            -e BOOTSTRAP_SUPER_ADMIN_ENABLED=true \
+            -e BOOTSTRAP_ADMIN_NAME="CI Docker Admin" \
+            -e BOOTSTRAP_ADMIN_EMAIL="${CI_ADMIN_EMAIL}" \
+            -e BOOTSTRAP_ADMIN_PASSWORD="${CI_ADMIN_PASSWORD}" \
+            "${COMPOSE_PROJECT_NAME}-backend" >/dev/null
+
+          BOOT_OK=0
+          for i in $(seq 1 60); do
+            if docker logs examthala-ci-bootcheck 2>&1 | grep -q "Initial Super Admin provisioning completed"; then
+              BOOT_OK=1
+              break
+            fi
+            if ! docker ps -q -f name='^examthala-ci-bootcheck$' | grep -q .; then
+              break
+            fi
+            sleep 2
+          done
+          if [ "$BOOT_OK" -ne 1 ]; then
+            echo "::error::One-time Docker Super Admin bootstrap did not complete."
+            docker logs --tail 50 examthala-ci-bootcheck 2>&1 | sed -E 's/(password|secret|token|cookie|authorization|hash)([=:]["'\'']?)[^ ,"'\''&}]+/\1\2[REDACTED]/gi'
+            docker rm -f examthala-ci-bootcheck >/dev/null 2>&1 || true
+            exit 1
+          fi
+          docker rm -f examthala-ci-bootcheck >/dev/null 2>&1 || true
+
+          # Call real backend /api/v1/admin/pdf-imports/ocr-status through Nginx proxy
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          base = f"http://127.0.0.1:{os.environ['FRONTEND_PORT']}"
+          login_payload = json.dumps({
+              "email": os.environ["CI_ADMIN_EMAIL"],
+              "password": os.environ["CI_ADMIN_PASSWORD"],
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              f"{base}/api/v1/auth/login",
+              data=login_payload,
+              headers={"Content-Type": "application/json", "X-Forwarded-Proto": "https"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              assert resp.status == 200, f"Unexpected login status: {resp.status}"
+              token = json.loads(resp.read().decode("utf-8"))["accessToken"]
+
+          ocr_req = urllib.request.Request(
+              f"{base}/api/v1/admin/pdf-imports/ocr-status?language=bilingual",
+              headers={"Authorization": f"Bearer {token}", "X-Forwarded-Proto": "https"},
+          )
+          with urllib.request.urlopen(ocr_req, timeout=15) as resp:
+              assert resp.status == 200, f"Unexpected ocr-status HTTP status: {resp.status}"
+              ocr_body = json.loads(resp.read().decode("utf-8"))
+              assert ocr_body.get("available") is True, f"Tesseract bilingual OCR unavailable: {ocr_body.get('message')}"
+              print(f"Backend ocr-status OK: {ocr_body.get('message')}")
+          PY
+          echo "tesseract_ocr_eng_tam=PASS" | tee -a "${REPORT_DIR}/summary.log"
+
+      - name: Verify isolated persistent PDF storage volumes across backend restart
+        run: |
+          BE_CID="$(docker compose ps -q backend)"
+
+          # Verify non-root UID and distinct named volumes
+          UID_OUT="$(docker compose exec -T backend id -u)"
+          test "$UID_OUT" = "10001"
+
+          python3 - "$BE_CID" "$COMPOSE_PROJECT_NAME" <<'PY'
+          import json, subprocess, sys
+
+          cid, project = sys.argv[1], sys.argv[2]
+          mounts = json.loads(subprocess.check_output(["docker", "inspect", "-f", "{{json .Mounts}}", cid], text=True))
+          by_dest = {m["Destination"]: m for m in mounts}
+
+          pdf_mount = by_dest.get("/var/lib/examthala/pdf-imports")
+          sr_mount = by_dest.get("/var/lib/examthala/study-resources")
+          assert pdf_mount and pdf_mount.get("Type") == "volume", "pdf-imports must be mounted as a Docker volume."
+          assert sr_mount and sr_mount.get("Type") == "volume", "study-resources must be mounted as a Docker volume."
+          assert pdf_mount.get("Name") != sr_mount.get("Name"), "PDF import and study resource volumes must be distinct."
+          assert pdf_mount.get("Source") != sr_mount.get("Source"), "Volume host sources must not overlap."
+          print(f"Distinct persistent volumes verified: {pdf_mount.get('Name')} & {sr_mount.get('Name')}")
+          PY
+
+          # Write sentinel files, restart backend, confirm persistence, then clean up sentinels
+          SENTINEL_ID="ci-persist-$(date +%s)"
+          docker compose exec -T backend sh -c "
+            printf '%s' '${SENTINEL_ID}' > /var/lib/examthala/pdf-imports/.${SENTINEL_ID} &&
+            printf '%s' '${SENTINEL_ID}' > /var/lib/examthala/study-resources/.${SENTINEL_ID}
+          "
+
+          docker compose restart backend
+          for i in $(seq 1 60); do
+            BE_STATUS="$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q backend)" 2>/dev/null || echo 'starting')"
+            if [ "$BE_STATUS" = "healthy" ]; then
+              break
+            fi
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q backend)")" = "healthy"
+
+          docker compose exec -T backend sh -c "
+            test \"\$(cat /var/lib/examthala/pdf-imports/.${SENTINEL_ID})\" = '${SENTINEL_ID}' &&
+            test \"\$(cat /var/lib/examthala/study-resources/.${SENTINEL_ID})\" = '${SENTINEL_ID}' &&
+            rm -f /var/lib/examthala/pdf-imports/.${SENTINEL_ID} /var/lib/examthala/study-resources/.${SENTINEL_ID}
+          "
+          echo "persistent_storage=PASS" | tee -a "${REPORT_DIR}/summary.log"
+
+      - name: Collect sanitized diagnostics and tear down temporary Docker infrastructure
+        if: always()
+        run: |
+          mkdir -p "${REPORT_DIR}"
+          if [ -f .env ]; then
+            docker compose ps > "${REPORT_DIR}/compose-ps.txt" 2>&1 || true
+            docker compose logs --no-color --tail=120 mysql backend frontend 2>&1 \
+              | sed -E 's/(password|secret|token|cookie|authorization|hash)([=:]["'\'']?)[^ ,"'\''&}]+/\1\2[REDACTED]/gi' \
+              > "${REPORT_DIR}/compose-logs-sanitized.log" || true
+          fi
+          docker rm -f examthala-ci-bootcheck >/dev/null 2>&1 || true
+          docker compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+          rm -f .env
+
+      - name: Upload sanitized Docker verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-deployment-verification-report
+          if-no-files-found: ignore
+          retention-days: 14
+          path: reports/docker-verification/

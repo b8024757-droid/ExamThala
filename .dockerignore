@@ -1,0 +1,26 @@
+# Exclude VCS, local secrets, generated outputs, tests, and non-runtime directories
+.git
+.github
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules
+dist
+dist-ssr
+backend
+references
+docs
+e2e
+tests
+server
+playwright-report
+test-results
+reports
+coverage
+*.log
+*.zip
+*.md
+.DS_Store
+.idea
+.vscode

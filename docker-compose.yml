@@ -1,0 +1,161 @@
+# =============================================================================
+# ExamThala — Full-Stack Docker Compose (MySQL 8 + Spring Boot + Nginx SPA)
+#
+# Usage:
+#   1. Copy .env.example to .env and populate all required secrets/domains.
+#   2. Start MySQL and backend:   docker compose up -d --build mysql backend
+#   3. Run one-time Super Admin bootstrap (see CLIENT_HANDOVER.md Section 5).
+#   4. Start frontend:            docker compose up -d --build frontend
+#
+# Note on HTTPS:
+#   The production Spring Boot profile enforces COOKIE_SECURE=true. Terminate
+#   TLS in front of the `frontend` service (Caddy, Traefik, host Nginx, cloud
+#   load balancer, or Cloudflare) and forward X-Forwarded-Proto: https.
+# =============================================================================
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+      - --require-secure-transport=ON
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${DB_NAME:-examthala}
+      MYSQL_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - examthala_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - examthala_internal
+    # Do NOT expose port 3306 publicly in production. Uncomment only for local debugging:
+    # ports:
+    #   - "127.0.0.1:3306:3306"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERVER_PORT: 8080
+
+      # Database connection (Flyway V1-V9 runs automatically on startup)
+      DB_HOST: ${DB_HOST:-mysql}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-examthala}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_SSL_MODE: ${DB_SSL_MODE:-REQUIRED}
+      DB_CONNECTION_POOL_MAX: ${DB_CONNECTION_POOL_MAX:-10}
+      DB_CONNECTION_POOL_MIN: ${DB_CONNECTION_POOL_MIN:-2}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-true}
+      FLYWAY_VALIDATE_ON_MIGRATE: ${FLYWAY_VALIDATE_ON_MIGRATE:-true}
+
+      # Security, JWT, CORS & Cookies
+      JWT_SECRET: ${JWT_SECRET:?Set a 32+ byte JWT_SECRET in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-examthala-api}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-examthala-admin}
+      JWT_ACCESS_EXPIRATION_MINUTES: ${JWT_ACCESS_EXPIRATION_MINUTES:-15}
+      JWT_REFRESH_EXPIRATION_DAYS: ${JWT_REFRESH_EXPIRATION_DAYS:-7}
+      REFRESH_COOKIE_NAME: ${REFRESH_COOKIE_NAME:-examthala_rt}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-Lax}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS in .env}
+      CORS_ALLOW_CREDENTIALS: ${CORS_ALLOW_CREDENTIALS:-true}
+
+      # Authentication hardening (keep bootstrap disabled during normal operation)
+      BOOTSTRAP_SUPER_ADMIN_ENABLED: "false"
+      AUTH_MAX_FAILED_LOGIN_ATTEMPTS: ${AUTH_MAX_FAILED_LOGIN_ATTEMPTS:-5}
+      AUTH_LOCKOUT_DURATION_MINUTES: ${AUTH_LOCKOUT_DURATION_MINUTES:-15}
+      AUTH_INVITATION_EXPIRATION_HOURS: ${AUTH_INVITATION_EXPIRATION_HOURS:-48}
+      AUTH_LOGIN_RATE_LIMIT_PER_MINUTE: ${AUTH_LOGIN_RATE_LIMIT_PER_MINUTE:-20}
+
+      # OpenAPI / Swagger UI (disabled in production by default)
+      SPRINGDOC_API_DOCS_ENABLED: ${SPRINGDOC_API_DOCS_ENABLED:-false}
+      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_SWAGGER_UI_ENABLED:-false}
+
+      # Isolated persistent PDF storage volumes (MUST remain separate directories)
+      PDF_STORAGE_BASE_DIR: /var/lib/examthala/pdf-imports
+      STUDY_RESOURCE_STORAGE_BASE_DIR: /var/lib/examthala/study-resources
+      PDF_UPLOAD_MAX_SIZE_MB: ${PDF_UPLOAD_MAX_SIZE_MB:-25}
+      STUDY_RESOURCE_MAX_SIZE_MB: ${STUDY_RESOURCE_MAX_SIZE_MB:-25}
+      PDF_MAX_PAGES: ${PDF_MAX_PAGES:-100}
+      PDF_RETENTION_DAYS: ${PDF_RETENTION_DAYS:-30}
+      PDF_WORKER_POOL_SIZE: ${PDF_WORKER_POOL_SIZE:-2}
+      PDF_WORKER_QUEUE_CAPACITY: ${PDF_WORKER_QUEUE_CAPACITY:-20}
+      PDF_JOB_TIMEOUT_SECONDS: ${PDF_JOB_TIMEOUT_SECONDS:-300}
+      PDF_STALE_RECOVERY_MINUTES: ${PDF_STALE_RECOVERY_MINUTES:-10}
+
+      # Local English + Tamil Tesseract OCR (no cloud OCR required)
+      PDF_OCR_ENABLED: ${PDF_OCR_ENABLED:-true}
+      PDF_OCR_EXECUTABLE: ${PDF_OCR_EXECUTABLE:-tesseract}
+      PDF_OCR_LANGUAGES: ${PDF_OCR_LANGUAGES:-eng+tam}
+      PDF_OCR_DPI: ${PDF_OCR_DPI:-200}
+      PDF_OCR_MAX_PAGES: ${PDF_OCR_MAX_PAGES:-25}
+      PDF_OCR_PAGE_TIMEOUT_SECONDS: ${PDF_OCR_PAGE_TIMEOUT_SECONDS:-30}
+      PDF_OCR_MIN_DIGITAL_TEXT_CHARS: ${PDF_OCR_MIN_DIGITAL_TEXT_CHARS:-40}
+
+      # Platform defaults (SEO indexing & AdSense disabled until client enables)
+      SEO_PRODUCTION_INDEXING_ENABLED: ${SEO_PRODUCTION_INDEXING_ENABLED:-false}
+      ADSENSE_ENABLED: ${ADSENSE_ENABLED:-false}
+      ADSENSE_PUBLISHER_ID: ${ADSENSE_PUBLISHER_ID:-}
+      ADSENSE_AUTO_ADS_ENABLED: ${ADSENSE_AUTO_ADS_ENABLED:-false}
+      CONTACT_RATE_LIMIT_PER_IP_10M: ${CONTACT_RATE_LIMIT_PER_IP_10M:-5}
+      CONTACT_RATE_LIMIT_PER_EMAIL_10M: ${CONTACT_RATE_LIMIT_PER_EMAIL_10M:-3}
+      CONTACT_EMAIL_NOTIFICATIONS_ENABLED: ${CONTACT_EMAIL_NOTIFICATIONS_ENABLED:-false}
+
+      # Logging
+      LOG_LEVEL_ROOT: ${LOG_LEVEL_ROOT:-WARN}
+      LOG_LEVEL_APP: ${LOG_LEVEL_APP:-INFO}
+    volumes:
+      - examthala_pdf_imports:/var/lib/examthala/pdf-imports
+      - examthala_study_resources:/var/lib/examthala/study-resources
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - examthala_internal
+      - examthala_edge
+    # Keep backend private behind Nginx in production. Uncomment only for direct local testing:
+    # ports:
+    #   - "127.0.0.1:8080:8080"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-80}:8080"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - examthala_edge
+
+volumes:
+  examthala_mysql_data:
+  examthala_pdf_imports:
+  examthala_study_resources:
+
+networks:
+  examthala_internal:
+    internal: true
+  examthala_edge:
