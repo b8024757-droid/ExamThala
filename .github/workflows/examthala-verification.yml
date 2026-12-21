@@ -168,6 +168,14 @@ jobs:
             GRANT ALL PRIVILEGES ON examthala_startup_prod.* TO 'examthala_ci'@'%';
             FLUSH PRIVILEGES;
           "
+          HAVE_SSL="$(mysql -h 127.0.0.1 -P 3306 -uroot -pci_root_only_password_temp -Nse "SHOW VARIABLES LIKE 'have_ssl';" 2>/dev/null | awk '{print $2}' || true)"
+          echo "ci_mysql_have_ssl=${HAVE_SSL:-UNKNOWN}" | tee -a reports/mysql-startup/startup-checks.log
+          if [ "${HAVE_SSL}" = "YES" ]; then
+            echo "CI_DB_SSL_MODE=REQUIRED" >> "$GITHUB_ENV"
+          else
+            echo "::warning::CI MySQL service does not report have_ssl=YES; falling back to CI-only sslMode=DISABLED with allowPublicKeyRetrieval=true."
+            echo "CI_DB_SSL_MODE=DISABLED" >> "$GITHUB_ENV"
+          fi
 
       - name: Run all 5 conditional MySQL 8 integration test classes
         working-directory: backend
@@ -179,13 +187,16 @@ jobs:
           DB_NAME: examthala_it
           DB_USERNAME: examthala_ci
           DB_PASSWORD: ci_db_only_password_temp
-          DB_SSL_MODE: DISABLED
+          DB_SSL_MODE: ${{ env.CI_DB_SSL_MODE }}
           PDF_STORAGE_BASE_DIR: /tmp/examthala-ci-pdf
           STUDY_RESOURCE_STORAGE_BASE_DIR: /tmp/examthala-ci-resources
           SEO_PRODUCTION_INDEXING_ENABLED: 'false'
           ADSENSE_ENABLED: 'false'
         run: |
           chmod +x mvnw
+          if [ "${DB_SSL_MODE}" != "REQUIRED" ]; then
+            export SPRING_DATASOURCE_URL="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&sslMode=DISABLED&allowPublicKeyRetrieval=true"
+          fi
           ./mvnw -B test -Dtest=MySqlAuthIntegrationTest,MySqlPhase3IntegrationTest,MySqlPhase4IntegrationTest,MySqlPhase5IntegrationTest,MySqlPhase6IntegrationTest
 
       - name: Verify live JAR startup (dev profile — health, Swagger, public defaults, auth gate)
@@ -197,7 +208,7 @@ jobs:
           DB_NAME: examthala_startup_dev
           DB_USERNAME: examthala_ci
           DB_PASSWORD: ci_db_only_password_temp
-          DB_SSL_MODE: DISABLED
+          DB_SSL_MODE: ${{ env.CI_DB_SSL_MODE }}
           CORS_ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
           COOKIE_SECURE: 'false'
           PDF_STORAGE_BASE_DIR: /tmp/examthala-ci-pdf
@@ -206,6 +217,9 @@ jobs:
           SEO_PRODUCTION_INDEXING_ENABLED: 'false'
           ADSENSE_ENABLED: 'false'
         run: |
+          if [ "${DB_SSL_MODE}" != "REQUIRED" ]; then
+            export SPRING_DATASOURCE_URL="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&sslMode=DISABLED&allowPublicKeyRetrieval=true"
+          fi
           JAR_FILE="$(ls ci-jar/*.jar | head -n 1)"
           java -jar "$JAR_FILE" > /tmp/backend-dev.log 2>&1 &
           PID=$!
@@ -241,8 +255,8 @@ jobs:
           DB_NAME: examthala_startup_prod
           DB_USERNAME: examthala_ci
           DB_PASSWORD: ci_db_only_password_temp
-          # Local ephemeral CI MySQL service container does not terminate TLS
-          DB_SSL_MODE: DISABLED
+          # Prefer TLS (REQUIRED) for CI MySQL 8 caching_sha2_password; fallback only if runner MySQL lacks TLS
+          DB_SSL_MODE: ${{ env.CI_DB_SSL_MODE }}
           CORS_ALLOWED_ORIGINS: https://ci-verify.examthala.example
           COOKIE_SECURE: 'true'
           SPRINGDOC_API_DOCS_ENABLED: 'false'
@@ -253,6 +267,9 @@ jobs:
           SEO_PRODUCTION_INDEXING_ENABLED: 'false'
           ADSENSE_ENABLED: 'false'
         run: |
+          if [ "${DB_SSL_MODE}" != "REQUIRED" ]; then
+            export SPRING_DATASOURCE_URL="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&sslMode=DISABLED&allowPublicKeyRetrieval=true"
+          fi
           JAR_FILE="$(ls ci-jar/*.jar | head -n 1)"
           java -jar "$JAR_FILE" > /tmp/backend-prod.log 2>&1 &
           PID=$!
@@ -404,6 +421,14 @@ jobs:
           mysql -h 127.0.0.1 -P 3306 -uroot -pci_root_only_password_temp -e "
             ALTER DATABASE examthala_e2e CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
           "
+          HAVE_SSL="$(mysql -h 127.0.0.1 -P 3306 -uroot -pci_root_only_password_temp -Nse "SHOW VARIABLES LIKE 'have_ssl';" 2>/dev/null | awk '{print $2}' || true)"
+          echo "e2e_mysql_have_ssl=${HAVE_SSL:-UNKNOWN}"
+          if [ "${HAVE_SSL}" = "YES" ]; then
+            echo "E2E_DB_SSL_MODE=REQUIRED" >> "$GITHUB_ENV"
+          else
+            echo "::warning::E2E MySQL service does not report have_ssl=YES; falling back to CI-only sslMode=DISABLED with allowPublicKeyRetrieval=true."
+            echo "E2E_DB_SSL_MODE=DISABLED" >> "$GITHUB_ENV"
+          fi
 
       - name: Run one-time Super Admin bootstrap and execute Playwright E2E suite
         env:
@@ -414,7 +439,7 @@ jobs:
           DB_NAME: examthala_e2e
           DB_USERNAME: examthala_ci
           DB_PASSWORD: ci_db_only_password_temp
-          DB_SSL_MODE: DISABLED
+          DB_SSL_MODE: ${{ env.E2E_DB_SSL_MODE }}
           CORS_ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
           COOKIE_SECURE: 'false'
           PDF_STORAGE_BASE_DIR: /tmp/examthala-e2e-pdf
@@ -428,6 +453,9 @@ jobs:
           VITE_API_PROXY_TARGET: http://127.0.0.1:8080
           E2E_BASE_URL: http://127.0.0.1:3000
         run: |
+          if [ "${DB_SSL_MODE}" != "REQUIRED" ]; then
+            export SPRING_DATASOURCE_URL="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&sslMode=DISABLED&allowPublicKeyRetrieval=true"
+          fi
           JAR_FILE="$(ls ci-jar/*.jar | head -n 1)"
 
           # Step 1: One-time Super Admin bootstrap (then terminate immediately)
