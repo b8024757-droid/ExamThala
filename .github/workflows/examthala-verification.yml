@@ -485,8 +485,9 @@ jobs:
           java -jar "$JAR_FILE" > /tmp/e2e-backend.log 2>&1 &
           BACKEND_PID=$!
 
-          # Step 3: Start frontend Vite dev server with same-origin /api proxy
-          npm run dev > /tmp/e2e-frontend.log 2>&1 &
+          # Step 3: Start standalone Vite dev server with same-origin /api proxy to Spring Boot
+          # (Do not run `npm run dev`, which launches server.ts with the in-memory AI Studio preview mock API.)
+          npx vite --host 127.0.0.1 --port 3000 > /tmp/e2e-frontend.log 2>&1 &
           FRONTEND_PID=$!
 
           trap 'kill $FRONTEND_PID $BACKEND_PID 2>/dev/null || true; wait $FRONTEND_PID $BACKEND_PID 2>/dev/null || true; rm -rf /tmp/examthala-e2e-pdf /tmp/examthala-e2e-resources /tmp/examthala-ci-scanned-bilingual.pdf /tmp/e2e-bootstrap.log /tmp/e2e-backend.log /tmp/e2e-frontend.log' EXIT
@@ -496,6 +497,11 @@ jobs:
             if curl -sf http://127.0.0.1:8080/api/v1/health | grep -q '"UP"'; then
               break
             fi
+            if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+              echo "::error::E2E backend process exited unexpectedly during startup."
+              tail -n 60 /tmp/e2e-backend.log | sed -E 's/(password|secret|token)=[^ &]+/\1=[REDACTED]/gi'
+              exit 1
+            fi
             sleep 2
           done
           curl -sf http://127.0.0.1:8080/api/v1/health | grep -q '"UP"'
@@ -504,9 +510,73 @@ jobs:
             if curl -sf http://127.0.0.1:3000/ > /dev/null; then
               break
             fi
+            if ! kill -0 "$FRONTEND_PID" 2>/dev/null; then
+              echo "::error::Vite frontend server exited unexpectedly during startup."
+              tail -n 40 /tmp/e2e-frontend.log
+              exit 1
+            fi
             sleep 1
           done
           curl -sf http://127.0.0.1:3000/ > /dev/null
+
+          # Step 3b: Verify /api proxy reaches Spring Boot (not mock API) and smoke-check bootstrapped Super Admin login
+          PROXIED_HEALTH="$(curl -sf http://127.0.0.1:3000/api/v1/health)"
+          echo "$PROXIED_HEALTH" | grep -q '"UP"'
+          if echo "$PROXIED_HEALTH" | grep -q '"in-memory-preview"'; then
+            echo "::error::Frontend /api proxy is serving the in-memory mock API instead of Spring Boot."
+            exit 1
+          fi
+
+          if ! python3 - <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+
+          email = os.environ["E2E_ADMIN_EMAIL"].strip()
+          password = os.environ["E2E_ADMIN_PASSWORD"]
+          payload = json.dumps({"email": email, "password": password}).encode("utf-8")
+
+          def probe(url):
+              req = urllib.request.Request(
+                  url,
+                  data=payload,
+                  headers={"Content-Type": "application/json", "Accept": "application/json"},
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      body = json.loads(resp.read().decode("utf-8"))
+                      return resp.status, body
+              except urllib.error.HTTPError as err:
+                  raw = err.read().decode("utf-8", errors="replace")
+                  try:
+                      body = json.loads(raw)
+                  except json.JSONDecodeError:
+                      body = {}
+                  return err.code, body
+
+          def safe_summary(body):
+              return {k: body[k] for k in ("status", "errorCode", "code", "message", "correlationId", "path") if k in body}
+
+          status, body = probe("http://127.0.0.1:3000/api/v1/auth/login")
+          if status != 200:
+              direct_status, direct_body = probe("http://127.0.0.1:8080/api/v1/auth/login")
+              print(f"::error::Pre-Playwright auth smoke check failed via proxy (status={status}, details={safe_summary(body)}); direct backend (status={direct_status}, details={safe_summary(direct_body)}).")
+              sys.exit(1)
+
+          user = body.get("user") or {}
+          roles = user.get("roles") or []
+          if not body.get("accessToken") or user.get("status") != "active" or "SUPER_ADMIN" not in roles:
+              print(f"::error::Pre-Playwright auth smoke check returned unexpected account state (hasToken={bool(body.get('accessToken'))}, userStatus={user.get('status')}, roleCode={user.get('roleCode')}).")
+              sys.exit(1)
+
+          print(f"Pre-Playwright auth smoke check passed (status=200, roleCode={user.get('roleCode')}, userStatus={user.get('status')}).")
+          PY
+          then
+            echo "--- Sanitized bootstrap log tail ---"
+            tail -n 30 /tmp/e2e-bootstrap.log | sed -E 's/(password|secret|token|cookie|authorization|hash)([=:]["'\'']?)[^ ,"'\''&}]+/\1\2[REDACTED]/gi'
+            echo "--- Sanitized backend log tail ---"
+            tail -n 40 /tmp/e2e-backend.log | sed -E 's/(password|secret|token|cookie|authorization|hash)([=:]["'\'']?)[^ ,"'\''&}]+/\1\2[REDACTED]/gi'
+            exit 1
+          fi
 
           # Step 4: Execute Playwright full-stack E2E suite
           npx playwright test

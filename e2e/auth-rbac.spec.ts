@@ -24,9 +24,12 @@ test.describe('Authentication, Sessions & RBAC', () => {
     await page.goto('/admin/seo');
     await expect(page).toHaveURL(/\/admin\/login/);
 
-    await page.locator('input[type="email"]').fill(email);
-    await page.locator('input[type="password"]').fill(password);
-    await page.getByRole('button', { name: /sign in/i }).click();
+    const loginForm = page.locator('form').filter({ has: page.locator('input[type="email"]') });
+    await loginForm.locator('input[type="email"]').fill(email);
+    await loginForm.locator('input[type="password"]').fill(password);
+    const submitButton = loginForm.locator('button[type="submit"]');
+    await expect(submitButton).toContainText(/sign in/i);
+    await submitButton.click();
 
     await expect(page).toHaveURL(/\/admin/);
     await expect(page.getByRole('heading', { name: /dashboard|overview/i }).first()).toBeVisible();
