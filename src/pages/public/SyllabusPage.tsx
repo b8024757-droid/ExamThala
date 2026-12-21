@@ -1,41 +1,59 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { publicContentApi } from '@/services/publicContentApi';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Accordion } from '@/components/ui/Accordion';
 import { Select } from '@/components/ui/Input';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
+import { PaginationBar } from '@/components/shared/PaginationBar';
+
+const PAGE_SIZE = 10;
 
 export default function SyllabusPage() {
   usePageSeo({ pageId: 'syllabus' });
-  const { publicAdapter } = useExamThalaStore();
 
-  const exams = publicAdapter.getPublishedExaminations();
-  const syllabi = publicAdapter.getPublishedSyllabi();
-  const patterns = publicAdapter.getPublishedExamPatterns();
+  const [selectedExamId, setSelectedExamId] = useState<string>('all');
+  const [page, setPage] = useState(0);
 
-  const [selectedExamId, setSelectedExamId] = useState<string>(
-    exams[0]?.id || 'all'
+  const { data: examsPage } = useAsyncResource(
+    (signal) => publicContentApi.getExaminations({ size: 100 }, { signal }),
+    []
+  );
+  const exams = examsPage?.content ?? [];
+
+  const examParam = selectedExamId === 'all' ? undefined : selectedExamId;
+
+  const {
+    data: syllabiPage,
+    isLoading: syllabiLoading,
+    error: syllabiError,
+    reload: reloadSyllabi,
+  } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getSyllabi(
+        { examinationId: examParam, page, size: PAGE_SIZE },
+        { signal, bypassCache }
+      ),
+    [examParam, page]
   );
 
-  const filteredSyllabi = useMemo(
-    () =>
-      selectedExamId === 'all'
-        ? syllabi
-        : syllabi.filter((s) => s.examinationId === selectedExamId),
-    [syllabi, selectedExamId]
+  const {
+    data: patternsData,
+    isLoading: patternsLoading,
+    error: patternsError,
+    reload: reloadPatterns,
+  } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getExamPatterns({ examinationId: examParam }, { signal, bypassCache }),
+    [examParam]
   );
 
-  const filteredPatterns = useMemo(
-    () =>
-      selectedExamId === 'all'
-        ? patterns
-        : patterns.filter((p) => p.examinationId === selectedExamId),
-    [patterns, selectedExamId]
-  );
+  const syllabi = syllabiPage?.content ?? [];
+  const patterns = patternsData ?? [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
@@ -44,7 +62,7 @@ export default function SyllabusPage() {
           items={[{ label: 'Home', to: '/' }, { label: 'Syllabus & Exam Pattern' }]}
         />
         <h1 className="font-headline text-3xl font-bold text-on-surface">
-          Syllabus & Examination Pattern
+          Syllabus &amp; Examination Pattern
         </h1>
         <p className="max-w-2xl text-sm text-on-surface-variant">
           Explore structured unit-by-unit topics, bilingual Tamil-English syllabus notes, and paper-wise marking schemes.
@@ -60,7 +78,10 @@ export default function SyllabusPage() {
           <Select
             aria-label="Select examination"
             value={selectedExamId}
-            onChange={(e) => setSelectedExamId(e.target.value)}
+            onChange={(e) => {
+              setSelectedExamId(e.target.value);
+              setPage(0);
+            }}
           >
             <option value="all">All Published Examinations</option>
             {exams.map((e) => (
@@ -72,12 +93,20 @@ export default function SyllabusPage() {
         </div>
       </div>
 
-      {filteredPatterns.length > 0 && (
+      {patternsError && (
+        <ErrorState
+          error={patternsError}
+          title="Unable to load exam patterns"
+          onRetry={reloadPatterns}
+        />
+      )}
+
+      {!patternsLoading && patterns.length > 0 && (
         <section className="space-y-4">
           <h2 className="font-headline text-xl font-bold text-on-surface">
-            Examination Pattern & Marking Scheme
+            Examination Pattern &amp; Marking Scheme
           </h2>
-          {filteredPatterns.map((pat) => (
+          {patterns.map((pat) => (
             <Card key={pat.id}>
               <CardHeader>
                 <CardTitle>{pat.title}</CardTitle>
@@ -128,14 +157,23 @@ export default function SyllabusPage() {
         <h2 className="font-headline text-xl font-bold text-on-surface">
           Detailed Unit-by-Unit Syllabus
         </h2>
-        {filteredSyllabi.length === 0 ? (
+        {syllabiError && (
+          <ErrorState
+            error={syllabiError}
+            title="Unable to load syllabi"
+            onRetry={reloadSyllabi}
+          />
+        )}
+        {syllabiLoading ? (
+          <LoadingState message="Loading published syllabi..." />
+        ) : !syllabiError && syllabi.length === 0 ? (
           <EmptyState
             title="No published syllabus available for this selection"
             description="Select All Published Examinations above or explore our study resources."
           />
         ) : (
           <div className="space-y-6">
-            {filteredSyllabi.map((syl) => {
+            {syllabi.map((syl) => {
               const exam = exams.find((e) => e.id === syl.examinationId);
               return (
                 <Card key={syl.id}>
@@ -167,8 +205,8 @@ export default function SyllabusPage() {
                           : u.weightageHint,
                         content: (
                           <ul className="list-disc space-y-1.5 pl-5 text-sm text-on-surface">
-                            {u.topics.map((topic) => (
-                              <li key={topic}>{topic}</li>
+                            {u.topics.map((topic, idx) => (
+                              <li key={`${topic}-${idx}`}>{topic}</li>
                             ))}
                           </ul>
                         ),
@@ -181,6 +219,17 @@ export default function SyllabusPage() {
           </div>
         )}
       </section>
+
+      {syllabiPage && (
+        <PaginationBar
+          page={syllabiPage.page}
+          size={syllabiPage.size}
+          totalElements={syllabiPage.totalElements}
+          totalPages={syllabiPage.totalPages}
+          onPageChange={setPage}
+          disabled={syllabiLoading}
+        />
+      )}
     </div>
   );
 }

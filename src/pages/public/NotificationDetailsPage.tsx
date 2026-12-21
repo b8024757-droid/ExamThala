@@ -1,28 +1,72 @@
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Calendar, ExternalLink, Info } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { Calendar, ExternalLink, Info } from 'lucide-react';
+import { publicContentApi } from '@/services/publicContentApi';
+import { ApiError } from '@/services/apiClient';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
 import { RecruitmentStatusBadge } from '@/components/shared/StatusBadge';
 import { formatExamDate } from '@/utils/format';
 
 export default function NotificationDetailsPage() {
   const { slug = '' } = useParams();
-  const { publicAdapter } = useExamThalaStore();
 
-  const notification = publicAdapter.getPublishedNotificationBySlug(slug);
-  const exams = publicAdapter.getPublishedExaminations();
-  const bodies = publicAdapter.getPublishedRecruitingBodies();
+  const { data: notification, isLoading, error, reload } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getNotificationBySlug(slug, { signal, bypassCache }),
+    [slug],
+    { enabled: Boolean(slug) }
+  );
+
+  const { data: bodies } = useAsyncResource(
+    (signal) => publicContentApi.getRecruitingBodies(undefined, { signal }),
+    []
+  );
+  const { data: examsPage } = useAsyncResource(
+    (signal) => publicContentApi.getExaminations({ size: 50 }, { signal }),
+    []
+  );
 
   usePageSeo({
     title: notification
       ? `${notification.title} | ExamThala`
-      : 'Notification Not Found | ExamThala',
+      : 'Notification Details | ExamThala',
     description: notification?.summary,
   });
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16">
+        <LoadingState message="Loading notification details..." />
+      </div>
+    );
+  }
+
+  if (error) {
+    if (error instanceof ApiError && error.isNotFound) {
+      return (
+        <div className="mx-auto max-w-4xl px-4 py-16">
+          <EmptyState
+            title="Notification not found"
+            description="This recruitment notification is unavailable or not yet published."
+            action={
+              <Link to="/notifications">
+                <Button>All Notifications</Button>
+              </Link>
+            }
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16">
+        <ErrorState error={error} title="Unable to load notification" onRetry={reload} />
+      </div>
+    );
+  }
 
   if (!notification) {
     return (
@@ -40,13 +84,8 @@ export default function NotificationDetailsPage() {
     );
   }
 
-  const exam = exams.find((e) => e.id === notification.examinationId);
-  const body = bodies.find((b) => b.id === notification.recruitingBodyId);
-  const relatedMockTests = exam
-    ? publicAdapter
-        .getPublishedMockTests()
-        .filter((m) => m.examinationId === exam.id)
-    : [];
+  const exam = (examsPage?.content ?? []).find((e) => e.id === notification.examinationId);
+  const body = (bodies ?? []).find((b) => b.id === notification.recruitingBodyId);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
@@ -62,7 +101,7 @@ export default function NotificationDetailsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <RecruitmentStatusBadge status={notification.recruitmentStatus} />
           <span className="text-xs font-medium text-on-surface-variant tabular-nums">
-            Published {formatExamDate(notification.publishedDate)} • {body?.acronym}
+            Published {formatExamDate(notification.publishedDate)} • {body?.acronym || 'Board'}
           </span>
         </div>
 
@@ -111,7 +150,7 @@ export default function NotificationDetailsPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Vacancy & Post Summary</CardTitle>
+              <CardTitle className="text-sm">Vacancy &amp; Post Summary</CardTitle>
             </CardHeader>
             <CardContent className="text-xs leading-relaxed text-on-surface-variant">
               {notification.vacancySummary}
@@ -131,23 +170,31 @@ export default function NotificationDetailsPage() {
           <h2 className="text-xs font-semibold uppercase tracking-wider text-outline">
             Official Commission Links
           </h2>
-          <div className="mt-3 space-y-2">
-            {notification.importantLinks.map((lnk) => (
-              <a
-                key={lnk.label}
-                href={lnk.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="et-card-interactive group flex items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-xs"
-              >
-                <div className="min-w-0">
-                  <span className="font-semibold text-on-surface">{lnk.label}</span>
-                  <span className="ml-2 text-on-surface-variant">— {lnk.note}</span>
-                </div>
-                <ExternalLink className="h-3.5 w-3.5 text-primary shrink-0 et-arrow-shift" />
-              </a>
-            ))}
-          </div>
+          {notification.importantLinks.length === 0 ? (
+            <p className="mt-2 text-xs text-on-surface-variant">
+              No external links attached to this notice yet.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-2">
+              {notification.importantLinks.map((lnk, idx) => (
+                <a
+                  key={`${lnk.label}-${idx}`}
+                  href={lnk.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="et-card-interactive group flex items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-semibold text-on-surface">{lnk.label}</span>
+                    {lnk.note && (
+                      <span className="ml-2 text-on-surface-variant">— {lnk.note}</span>
+                    )}
+                  </div>
+                  <ExternalLink className="h-3.5 w-3.5 text-primary shrink-0 et-arrow-shift" />
+                </a>
+              ))}
+            </div>
+          )}
           <p className="mt-3 flex items-start gap-2 text-[11px] text-outline">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             <span>
@@ -163,7 +210,7 @@ export default function NotificationDetailsPage() {
             Continue Preparing for {exam?.shortCode || 'this Exam'}
           </h2>
           <p className="text-xs text-on-surface-variant">
-            Review the complete exam syllabus or start a timed practice test.
+            Review the complete examination overview and published syllabus.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -172,14 +219,9 @@ export default function NotificationDetailsPage() {
               <Button variant="outline">Exam Overview</Button>
             </Link>
           )}
-          {relatedMockTests[0] && (
-            <Link to={`/mock-tests/${relatedMockTests[0].slug}`}>
-              <Button>
-                <span>Start Mock Test</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          )}
+          <Link to="/syllabus">
+            <Button variant="outline">Browse Syllabus</Button>
+          </Link>
         </div>
       </div>
     </div>

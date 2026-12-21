@@ -1,22 +1,35 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, ArrowRight } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { ArrowRight, Calendar } from 'lucide-react';
+import { publicContentApi } from '@/services/publicContentApi';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Input';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
 import { RecruitmentStatusBadge } from '@/components/shared/StatusBadge';
 import { formatExamDate } from '@/utils/format';
 
 export default function ExamCalendarPage() {
   usePageSeo({ pageId: 'exam-calendar' });
-  const { publicAdapter } = useExamThalaStore();
 
-  const categories = publicAdapter.getPublishedCategories();
-  const exams = publicAdapter.getPublishedExaminations();
-  const notifications = publicAdapter.getPublishedNotifications();
+  const { data: calendarItems, isLoading, error, reload } = useAsyncResource(
+    (signal, bypassCache) => publicContentApi.getExamCalendar({ signal, bypassCache }),
+    []
+  );
+  const { data: categoriesData } = useAsyncResource(
+    (signal) => publicContentApi.getCategories({ signal }),
+    []
+  );
+  const { data: examsPage } = useAsyncResource(
+    (signal) => publicContentApi.getExaminations({ size: 100 }, { signal }),
+    []
+  );
+
+  const categories = categoriesData ?? [];
+  const exams = examsPage?.content ?? [];
+  const notifications = calendarItems ?? [];
 
   const [categoryId, setCategoryId] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -29,11 +42,9 @@ export default function ExamCalendarPage() {
         id: n.id,
         title: n.title,
         slug: n.slug,
-        type: 'Notification',
         categoryId: n.categoryId,
         categoryName: cat?.name || 'Exam',
         examCode: exam?.shortCode || '',
-        examSlug: exam?.slug,
         applicationEndDate: n.applicationEndDate,
         examDate: n.examDate,
         recruitmentStatus: n.recruitmentStatus,
@@ -91,11 +102,19 @@ export default function ExamCalendarPage() {
             <option value="active">Applications Open</option>
             <option value="upcoming">Upcoming</option>
             <option value="closed">Closed</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
           </Select>
         </div>
       </div>
 
-      {scheduleRows.length === 0 ? (
+      {error && (
+        <ErrorState error={error} title="Unable to load exam calendar" onRetry={reload} />
+      )}
+
+      {isLoading ? (
+        <LoadingState message="Loading examination schedule..." />
+      ) : !error && scheduleRows.length === 0 ? (
         <EmptyState
           title="No scheduled examinations match your filters"
           description="Select All Categories or All Statuses to view upcoming exam cycles."

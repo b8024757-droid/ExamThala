@@ -1,89 +1,203 @@
-import React, { useMemo, useState } from 'react';
-import { Edit, Plus } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import React, { useState } from 'react';
+import { Archive, Edit, Plus, RefreshCw } from 'lucide-react';
+import { adminContentApi } from '@/services/adminContentApi';
+import { formatApiErrorMessage } from '@/services/apiClient';
+import { useAuth } from '@/contexts/AuthContext';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { PERMISSIONS } from '@/utils/rbac';
 import { DataTable, type DataTableColumn } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Dialog';
 import { FieldLabel, Input, Select, Textarea } from '@/components/ui/Input';
 import { SearchFilterBar } from '@/components/shared/SearchFilterBar';
 import { EditorialStatusBadge } from '@/components/shared/StatusBadge';
+import {
+  EmptyState,
+  ErrorState,
+  FieldValidationBanner,
+  LoadingState,
+} from '@/components/shared/AsyncStateBanner';
+import { PaginationBar } from '@/components/shared/PaginationBar';
+import { EditorialTransitionControls } from '@/components/admin/EditorialTransitionControls';
 import { formatExamDate, slugify } from '@/utils/format';
 import type { CurrentAffairsArticle, EditorialStatus } from '@/types/models';
+import type { CurrentAffairsTopic } from '@/types/contentApi';
+
+const PAGE_SIZE = 20;
+
+const TOPICS: CurrentAffairsTopic[] = [
+  'Economy',
+  'Polity',
+  'State Policy',
+  'Science & Tech',
+  'Environment',
+  'International',
+];
 
 export default function CurrentAffairsManagementPage() {
-  const { state, adminAdapter } = useExamThalaStore();
+  const { hasPermission } = useAuth();
+  const canWrite = hasPermission(PERMISSIONS.CURRENT_AFFAIRS_WRITE);
+  const canApprove = hasPermission(PERMISSIONS.APPROVALS_MANAGE);
+
   const [query, setQuery] = useState('');
+  const [topicFilter, setTopicFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(0);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<CurrentAffairsArticle | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [formError, setFormError] = useState<Error | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   const [title, setTitle] = useState('');
   const [tamilTitle, setTamilTitle] = useState('');
-  const [topic, setTopic] = useState<CurrentAffairsArticle['topic']>('Polity');
+  const [slug, setSlug] = useState('');
+  const [topic, setTopic] = useState<CurrentAffairsTopic>('Polity');
+  const [examRelevanceText, setExamRelevanceText] = useState('');
+  const [publishedDate, setPublishedDate] = useState('');
+  const [readTimeMinutes, setReadTimeMinutes] = useState(4);
   const [summary, setSummary] = useState('');
   const [bodyText, setBodyText] = useState('');
   const [tamilSummary, setTamilSummary] = useState('');
   const [takeawaysText, setTakeawaysText] = useState('');
-  const [editorialStatus, setEditorialStatus] = useState<EditorialStatus>('draft');
+
+  const {
+    data: articlesPage,
+    isLoading,
+    error,
+    reload,
+  } = useAsyncResource(
+    (signal, bypassCache) =>
+      adminContentApi.listCurrentAffairs(
+        {
+          q: query.trim() || undefined,
+          topic: topicFilter || undefined,
+          editorialStatus: statusFilter || undefined,
+          page,
+          size: PAGE_SIZE,
+        },
+        { signal, bypassCache }
+      ),
+    [query, topicFilter, statusFilter, page]
+  );
+
+  const articles = articlesPage?.content ?? [];
 
   const openCreate = () => {
+    setFormError(null);
     setEditing(null);
     setTitle('');
     setTamilTitle('');
+    setSlug('');
     setTopic('Polity');
+    setExamRelevanceText('TNPSC Group 2, UPSC Prelims');
+    setPublishedDate(new Date().toISOString().slice(0, 10));
+    setReadTimeMinutes(4);
     setSummary('');
     setBodyText('');
     setTamilSummary('');
     setTakeawaysText('');
-    setEditorialStatus('draft');
     setDrawerOpen(true);
   };
 
   const openEdit = (a: CurrentAffairsArticle) => {
+    setFormError(null);
     setEditing(a);
     setTitle(a.title);
     setTamilTitle(a.tamilTitle || '');
+    setSlug(a.slug);
     setTopic(a.topic);
+    setExamRelevanceText(a.examRelevance.join(', '));
+    setPublishedDate(a.publishedDate || new Date().toISOString().slice(0, 10));
+    setReadTimeMinutes(a.readTimeMinutes || 4);
     setSummary(a.summary);
     setBodyText(a.bodyParagraphs.join('\n\n'));
     setTamilSummary(a.tamilSummary || '');
     setTakeawaysText(a.keyTakeaways.join('\n'));
-    setEditorialStatus(a.editorialStatus);
     setDrawerOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    adminAdapter.upsertCurrentAffairs({
-      id: editing?.id,
-      slug: editing?.slug || slugify(title),
-      title: title.trim(),
-      tamilTitle: tamilTitle.trim() || null,
-      topic,
-      examRelevance: editing?.examRelevance || ['TNPSC Group 2', 'UPSC Prelims'],
-      publishedDate:
-        editing?.publishedDate || new Date().toISOString().slice(0, 10),
-      readTimeMinutes: editing?.readTimeMinutes || 4,
-      summary: summary.trim(),
-      bodyParagraphs: bodyText
-        .split('\n\n')
-        .map((p) => p.trim())
-        .filter(Boolean),
-      tamilSummary: tamilSummary.trim() || null,
-      keyTakeaways: takeawaysText
-        .split('\n')
-        .map((t) => t.trim())
-        .filter(Boolean),
-      editorialStatus,
-    });
-    setDrawerOpen(false);
+    if (saving || !canWrite) return;
+    setSaving(true);
+    setFormError(null);
+    setFeedback(null);
+    try {
+      const payload = {
+        slug: (slug.trim() || slugify(title)).toLowerCase(),
+        title: title.trim(),
+        tamilTitle: tamilTitle.trim() || null,
+        topic,
+        examRelevance: examRelevanceText
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean),
+        publishedDate: publishedDate.trim() || new Date().toISOString().slice(0, 10),
+        readTimeMinutes: Math.max(1, Number(readTimeMinutes) || 4),
+        summary: summary.trim(),
+        bodyParagraphs: bodyText
+          .split('\n\n')
+          .map((p) => p.trim())
+          .filter(Boolean),
+        tamilSummary: tamilSummary.trim() || null,
+        keyTakeaways: takeawaysText
+          .split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean),
+        editorialStatus: editing ? editing.editorialStatus : ('draft' as EditorialStatus),
+      };
+
+      if (editing) {
+        await adminContentApi.updateCurrentAffairs(editing.id, payload);
+        setFeedback({ kind: 'success', text: `Updated briefing "${payload.title}".` });
+      } else {
+        await adminContentApi.createCurrentAffairs(payload);
+        setFeedback({ kind: 'success', text: `Created briefing "${payload.title}" as draft.` });
+      }
+      setDrawerOpen(false);
+      reload();
+    } catch (err) {
+      setFormError(err instanceof Error ? err : new Error('Failed to save briefing.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return state.currentAffairs.filter((a) =>
-      q ? a.title.toLowerCase().includes(q) || a.topic.toLowerCase().includes(q) : true
-    );
-  }, [state.currentAffairs, query]);
+  const handleTransition = async (a: CurrentAffairsArticle, nextStatus: EditorialStatus) => {
+    if (actionBusyId) return;
+    setActionBusyId(a.id);
+    setFeedback(null);
+    try {
+      await adminContentApi.transitionCurrentAffairsStatus(a.id, { nextStatus });
+      setFeedback({
+        kind: 'success',
+        text: `Moved "${a.title}" to ${nextStatus.replace('_', ' ')}.`,
+      });
+      reload();
+    } catch (err) {
+      setFeedback({ kind: 'error', text: formatApiErrorMessage(err, 'Transition failed.') });
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleArchive = async (a: CurrentAffairsArticle) => {
+    if (actionBusyId) return;
+    setActionBusyId(a.id);
+    setFeedback(null);
+    try {
+      await adminContentApi.archiveCurrentAffairs(a.id);
+      setFeedback({ kind: 'success', text: `Archived "${a.title}".` });
+      reload();
+    } catch (err) {
+      setFeedback({ kind: 'error', text: formatApiErrorMessage(err, 'Archive failed.') });
+    } finally {
+      setActionBusyId(null);
+    }
+  };
 
   const columns: DataTableColumn<CurrentAffairsArticle>[] = [
     {
@@ -108,38 +222,52 @@ export default function CurrentAffairsManagementPage() {
     {
       accessorKey: 'editorialStatus',
       header: 'Status',
-      cell: ({ row }) => (
-        <EditorialStatusBadge status={row.original.editorialStatus} />
-      ),
+      cell: ({ row }) => <EditorialStatusBadge status={row.original.editorialStatus} />,
     },
     {
       id: 'actions',
       header: 'Actions',
       enableSorting: false,
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => openEdit(row.original)}>
-            <Edit className="h-3.5 w-3.5" />
-            Edit
-          </Button>
-          <Select
-            aria-label="Article status"
-            value={row.original.editorialStatus}
-            onChange={(e) =>
-              adminAdapter.setCurrentAffairsStatus(
-                row.original.id,
-                e.target.value as EditorialStatus
-              )
-            }
-            className="h-8 w-32 text-xs"
-          >
-            <option value="draft">Draft</option>
-            <option value="pending_review">Pending Review</option>
-            <option value="published">Published</option>
-            <option value="archived">Archived</option>
-          </Select>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const article = row.original;
+        const busy = actionBusyId === article.id;
+        return (
+          <div className="flex flex-col gap-1.5 py-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {canWrite && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => openEdit(article)}
+                >
+                  <Edit className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+              )}
+              {article.editorialStatus !== 'archived' &&
+                (canApprove || (canWrite && article.editorialStatus !== 'published')) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void handleArchive(article)}
+                  >
+                    <Archive className="h-3.5 w-3.5" />
+                    Archive
+                  </Button>
+                )}
+            </div>
+            <EditorialTransitionControls
+              currentStatus={article.editorialStatus}
+              canEdit={canWrite}
+              canApproveOrPublish={canApprove}
+              disabled={busy}
+              onTransition={(next) => void handleTransition(article, next)}
+            />
+          </div>
+        );
+      },
     },
   ];
 
@@ -148,32 +276,120 @@ export default function CurrentAffairsManagementPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-headline text-xl font-bold text-on-surface">
-            Current Affairs Briefings ({filtered.length})
+            Current Affairs Briefings ({articlesPage?.totalElements ?? 0})
           </h2>
           <p className="text-xs text-on-surface-variant">
             Publish bilingual policy, economy, and science digests to the public briefings feed.
           </p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          New Briefing
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={reload}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh
+          </Button>
+          {canWrite && (
+            <Button onClick={openCreate}>
+              <Plus className="h-4 w-4" />
+              New Briefing
+            </Button>
+          )}
+        </div>
       </div>
+
+      {feedback && (
+        <div
+          role={feedback.kind === 'error' ? 'alert' : 'status'}
+          className={`rounded-xl border px-4 py-3 text-xs ${
+            feedback.kind === 'success'
+              ? 'border-success/40 bg-success-container/30 text-on-surface'
+              : 'border-error/40 bg-error-container/30 text-error'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
 
       <SearchFilterBar
         searchQuery={query}
-        onSearchChange={setQuery}
-        searchPlaceholder="Search current affairs title or topic..."
+        onSearchChange={(v) => {
+          setQuery(v);
+          setPage(0);
+        }}
+        searchPlaceholder="Search current affairs title or summary..."
+        onReset={() => {
+          setQuery('');
+          setTopicFilter('');
+          setStatusFilter('');
+          setPage(0);
+        }}
+        filters={[
+          {
+            id: 'topic',
+            label: 'Topic',
+            value: topicFilter,
+            onChange: (v) => {
+              setTopicFilter(v);
+              setPage(0);
+            },
+            options: [
+              { label: 'All Topics', value: '' },
+              ...TOPICS.map((t) => ({ label: t, value: t })),
+            ],
+          },
+          {
+            id: 'editorial-status',
+            label: 'Status',
+            value: statusFilter,
+            onChange: (v) => {
+              setStatusFilter(v);
+              setPage(0);
+            },
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Draft', value: 'draft' },
+              { label: 'Pending Review', value: 'pending_review' },
+              { label: 'Changes Requested', value: 'changes_requested' },
+              { label: 'Approved', value: 'approved' },
+              { label: 'Published', value: 'published' },
+              { label: 'Rejected', value: 'rejected' },
+              { label: 'Archived', value: 'archived' },
+            ],
+          },
+        ]}
       />
 
-      <DataTable data={filtered} columns={columns} pageSize={8} />
+      {error && (
+        <ErrorState error={error} title="Unable to load current affairs" onRetry={reload} />
+      )}
+      {isLoading ? (
+        <LoadingState message="Loading current affairs briefings..." />
+      ) : !error && articles.length === 0 ? (
+        <EmptyState
+          title="No current affairs briefings found"
+          description="Adjust your filters or create a new bilingual briefing."
+        />
+      ) : (
+        <DataTable data={articles} columns={columns} pageSize={PAGE_SIZE} />
+      )}
+
+      {articlesPage && (
+        <PaginationBar
+          page={articlesPage.page}
+          size={articlesPage.size}
+          totalElements={articlesPage.totalElements}
+          totalPages={articlesPage.totalPages}
+          onPageChange={setPage}
+          disabled={isLoading}
+        />
+      )}
 
       <Drawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => !saving && setDrawerOpen(false)}
         title={editing ? 'Edit Current Affairs Briefing' : 'Create Current Affairs Briefing'}
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
+          <FieldValidationBanner error={formError} />
           <div>
             <FieldLabel htmlFor="ca-title">Headline</FieldLabel>
             <Input
@@ -181,6 +397,9 @@ export default function CurrentAffairsManagementPage() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => {
+                if (!editing && !slug && title) setSlug(slugify(title));
+              }}
             />
           </div>
           <div>
@@ -194,37 +413,60 @@ export default function CurrentAffairsManagementPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
+              <FieldLabel htmlFor="ca-slug">Slug</FieldLabel>
+              <Input
+                id="ca-slug"
+                required
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+              />
+            </div>
+            <div>
               <FieldLabel htmlFor="ca-topic">Topic</FieldLabel>
               <Select
                 id="ca-topic"
                 value={topic}
-                onChange={(e) =>
-                  setTopic(e.target.value as CurrentAffairsArticle['topic'])
-                }
+                onChange={(e) => setTopic(e.target.value as CurrentAffairsTopic)}
               >
-                <option value="Economy">Economy</option>
-                <option value="Polity">Polity</option>
-                <option value="State Policy">State Policy</option>
-                <option value="Science & Tech">Science &amp; Tech</option>
-                <option value="Environment">Environment</option>
-                <option value="International">International</option>
+                {TOPICS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </Select>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <FieldLabel htmlFor="ca-date">Published Date</FieldLabel>
+              <Input
+                id="ca-date"
+                type="date"
+                required
+                value={publishedDate}
+                onChange={(e) => setPublishedDate(e.target.value)}
+              />
             </div>
             <div>
-              <FieldLabel htmlFor="ca-stat">Editorial Status</FieldLabel>
-              <Select
-                id="ca-stat"
-                value={editorialStatus}
-                onChange={(e) =>
-                  setEditorialStatus(e.target.value as EditorialStatus)
-                }
-              >
-                <option value="draft">Draft</option>
-                <option value="pending_review">Pending Review</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
-              </Select>
+              <FieldLabel htmlFor="ca-read">Read Time (Minutes)</FieldLabel>
+              <Input
+                id="ca-read"
+                type="number"
+                min={1}
+                required
+                value={readTimeMinutes}
+                onChange={(e) => setReadTimeMinutes(Number(e.target.value))}
+              />
             </div>
+          </div>
+          <div>
+            <FieldLabel htmlFor="ca-rel">Exam Relevance (Comma separated)</FieldLabel>
+            <Input
+              id="ca-rel"
+              value={examRelevanceText}
+              onChange={(e) => setExamRelevanceText(e.target.value)}
+              placeholder="TNPSC Group 2, UPSC Prelims"
+            />
           </div>
           <div>
             <FieldLabel htmlFor="ca-sum">Executive Summary</FieldLabel>
@@ -236,10 +478,11 @@ export default function CurrentAffairsManagementPage() {
             />
           </div>
           <div>
-            <FieldLabel htmlFor="ca-body">Body Paragraphs</FieldLabel>
+            <FieldLabel htmlFor="ca-body">Body Paragraphs (Separate with blank line)</FieldLabel>
             <Textarea
               id="ca-body"
               rows={5}
+              required
               value={bodyText}
               onChange={(e) => setBodyText(e.target.value)}
             />
@@ -266,11 +509,14 @@ export default function CurrentAffairsManagementPage() {
             <Button
               type="button"
               variant="outline"
+              disabled={saving}
               onClick={() => setDrawerOpen(false)}
             >
               Cancel
             </Button>
-            <Button type="submit">Save Briefing</Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Saving...' : 'Save Briefing'}
+            </Button>
           </div>
         </form>
       </Drawer>

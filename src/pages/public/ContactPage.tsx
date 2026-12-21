@@ -1,28 +1,35 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Mail, MapPin } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Mail, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
+import { platformApi } from '@/services/platformApi';
+import { ApiError, formatApiErrorMessage } from '@/services/apiClient';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { contactFormSchema } from '@/schemas/validation';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { FieldLabel, Input, Select, Textarea } from '@/components/ui/Input';
+import type { ContactEnquirySubmittedResponse } from '@/types/platformApi';
 import type { z } from 'zod';
 
 type ContactValues = z.infer<typeof contactFormSchema>;
 
 export default function ContactPage() {
   usePageSeo({ pageId: 'contact' });
-  const { state } = useExamThalaStore();
-  const [submittedData, setSubmittedData] = useState<ContactValues | null>(null);
+  const { settings } = usePublicBootstrap();
+  const [receipt, setReceipt] = useState<ContactEnquirySubmittedResponse | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
+  const submittingRef = useRef(false);
 
   const {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ContactValues>({
     resolver: zodResolver(contactFormSchema),
@@ -34,10 +41,54 @@ export default function ContactPage() {
     },
   });
 
-  const onSubmit = (values: ContactValues) => {
-    setSubmittedData(values);
-    toast.success('Enquiry validated and recorded for this demonstration session.');
-    reset();
+  const onSubmit = async (values: ContactValues) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitError(null);
+    setReceipt(null);
+    try {
+      const result = await platformApi.submitContactEnquiry({
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        topic: values.topic,
+        message: values.message.trim(),
+        website: honeypot,
+      });
+      setReceipt(result);
+      toast.success('Enquiry recorded for editorial review.');
+      reset();
+      setHoneypot('');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.fieldErrors.length > 0) {
+          for (const fe of err.fieldErrors) {
+            if (
+              fe.field === 'fullName' ||
+              fe.field === 'email' ||
+              fe.field === 'topic' ||
+              fe.field === 'message'
+            ) {
+              setError(fe.field, { type: 'server', message: fe.message });
+            }
+          }
+        }
+        if (err.isRateLimited) {
+          setSubmitError(
+            'Too many enquiries have been submitted recently. Please wait a few minutes and try again.'
+          );
+        } else {
+          setSubmitError(
+            formatApiErrorMessage(err, 'Unable to submit your enquiry. Please try again.')
+          );
+        }
+      } else {
+        setSubmitError(
+          formatApiErrorMessage(err, 'Unable to submit your enquiry. Please try again.')
+        );
+      }
+    } finally {
+      submittingRef.current = false;
+    }
   };
 
   return (
@@ -59,26 +110,57 @@ export default function ContactPage() {
               <CardTitle>Send a Message</CardTitle>
             </CardHeader>
             <CardContent>
-              {submittedData && (
-                <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-success bg-success-container p-4 text-xs text-on-success-container">
+              {receipt && (
+                <div
+                  role="status"
+                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-success bg-success-container p-4 text-xs text-on-success-container"
+                >
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  <div>
+                  <div className="space-y-1">
                     <p className="font-semibold">
-                      Thank you, {submittedData.fullName}.
+                      Enquiry received — Reference ID: <span className="font-mono">{receipt.id}</span>
                     </p>
-                    <p className="mt-0.5">
-                      Your message regarding "{submittedData.topic}" was validated locally in this frontend demo. Connect a backend email or ticket endpoint before production launch.
-                    </p>
+                    <p>{receipt.message}</p>
+                    {receipt.emailDeliveryStatus === 'not_configured' && (
+                      <p className="font-medium">
+                        Note: Outbound email notifications are not configured in this environment, so no confirmation email has been sent.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              {submitError && (
+                <div
+                  role="alert"
+                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-error/40 bg-error-container/30 p-4 text-xs text-error"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+                {/* Honeypot anti-spam trap (hidden from real users and assistive tech) */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="website">Website</label>
+                  <input
+                    id="website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+
                 <div>
                   <FieldLabel htmlFor="fullName">Full Name</FieldLabel>
                   <Input
                     id="fullName"
                     placeholder="e.g., Karthik Subramanian"
+                    disabled={isSubmitting}
                     {...register('fullName')}
                   />
                   {errors.fullName && (
@@ -92,6 +174,7 @@ export default function ContactPage() {
                     id="email"
                     type="email"
                     placeholder="you@example.com"
+                    disabled={isSubmitting}
                     {...register('email')}
                   />
                   {errors.email && (
@@ -101,7 +184,7 @@ export default function ContactPage() {
 
                 <div>
                   <FieldLabel htmlFor="topic">Enquiry Topic</FieldLabel>
-                  <Select id="topic" {...register('topic')}>
+                  <Select id="topic" disabled={isSubmitting} {...register('topic')}>
                     <option value="Exam Information Correction">
                       Exam Information Correction
                     </option>
@@ -111,12 +194,16 @@ export default function ContactPage() {
                     </option>
                     <option value="General Enquiry">General Enquiry</option>
                   </Select>
+                  {errors.topic && (
+                    <p className="mt-1 text-xs text-error">{errors.topic.message}</p>
+                  )}
                 </div>
 
                 <div>
                   <FieldLabel htmlFor="message">Message</FieldLabel>
                   <Textarea
                     id="message"
+                    disabled={isSubmitting}
                     placeholder="Share the examination name, page reference, or feedback details..."
                     {...register('message')}
                   />
@@ -126,7 +213,7 @@ export default function ContactPage() {
                 </div>
 
                 <Button type="submit" disabled={isSubmitting}>
-                  Submit Enquiry
+                  {isSubmitting ? 'Submitting...' : 'Submit Enquiry'}
                 </Button>
               </form>
             </CardContent>
@@ -143,21 +230,21 @@ export default function ContactPage() {
                 <Mail className="h-4 w-4 shrink-0 text-primary mt-0.5" />
                 <div>
                   <div className="font-semibold text-on-surface">Support Desk</div>
-                  <div>{state.websiteSettings.supportEmail}</div>
+                  <div>{settings?.supportEmail || 'Not configured'}</div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <Mail className="h-4 w-4 shrink-0 text-primary mt-0.5" />
                 <div>
                   <div className="font-semibold text-on-surface">Editorial Review</div>
-                  <div>{state.websiteSettings.editorialDeskEmail}</div>
+                  <div>{settings?.editorialDeskEmail || 'Not configured'}</div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 shrink-0 text-primary mt-0.5" />
                 <div>
                   <div className="font-semibold text-on-surface">Location</div>
-                  <div>{state.websiteSettings.cityLocation}</div>
+                  <div>{settings?.cityLocation || 'Tamil Nadu, India'}</div>
                 </div>
               </div>
             </CardContent>

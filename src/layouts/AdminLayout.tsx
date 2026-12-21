@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Link,
   NavLink,
@@ -20,7 +20,9 @@ import {
   FolderTree,
   Globe,
   History,
+  KeyRound,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Map as MapIcon,
   Megaphone,
@@ -34,9 +36,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { useAuth } from '@/contexts/AuthContext';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
+import { ChangePasswordDialog } from '@/components/admin/ChangePasswordDialog';
 import { usePageSeo } from '@/hooks/usePageSeo';
+import { getRequiredPermissionsForRoute } from '@/utils/rbac';
 import { cn } from '@/utils/cn';
 
 interface AdminNavItem {
@@ -113,12 +118,22 @@ const ROUTE_TITLES: Record<string, string> = {
 export function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { state, demoSession, logoutDemoAdmin, adminAdapter } = useExamThalaStore();
+  const {
+    status,
+    user,
+    restoreSession,
+    logout,
+    canAccessRoute,
+  } = useAuth();
+
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickJump, setQuickJump] = useState('');
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  const pageTitle = ROUTE_TITLES[location.pathname] || 'Admin Console';
+  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/admin';
+  const pageTitle = ROUTE_TITLES[normalizedPath] || 'Admin Console';
 
   usePageSeo({
     title: `${pageTitle} | ExamThala Admin Console`,
@@ -126,41 +141,76 @@ export function AdminLayout() {
     noIndex: true,
   });
 
-  const openIssueCount = useMemo(
-    () => state.issueReports.filter((r) => r.status === 'open').length,
-    [state.issueReports]
-  );
+  useEffect(() => {
+    if (status === 'initializing') {
+      void restoreSession();
+    }
+  }, [status, restoreSession]);
 
-  const pendingApprovalsCount = useMemo(
+  const permittedNavGroups = useMemo(
     () =>
-      adminAdapter
-        .getApprovalQueue()
-        .filter((i) => i.editorialStatus === 'pending_review').length,
-    [adminAdapter]
+      ADMIN_NAV_GROUPS.map((grp) => ({
+        ...grp,
+        items: grp.items.filter((item) => canAccessRoute(item.to)),
+      })).filter((grp) => grp.items.length > 0),
+    [canAccessRoute]
   );
 
-  if (!demoSession.isSignedIn) {
-    return <Navigate to="/admin/login" replace />;
+  if (status === 'initializing') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-surface-canvas px-4 text-center text-on-surface">
+        <Loader2 className="h-7 w-7 animate-spin text-primary" />
+        <div className="font-headline text-sm font-semibold">
+          Verifying administrator session...
+        </div>
+        <p className="text-xs text-on-surface-variant">
+          Restoring session securely from the ExamThala backend API.
+        </p>
+      </div>
+    );
   }
+
+  if (status !== 'authenticated' || !user) {
+    return (
+      <Navigate
+        to="/admin/login"
+        replace
+        state={{ from: location.pathname }}
+      />
+    );
+  }
+
+  const routePermitted = canAccessRoute(normalizedPath);
+  const requiredPermissions = getRequiredPermissionsForRoute(normalizedPath);
 
   const handleQuickJump = (e: React.FormEvent) => {
     e.preventDefault();
     const q = quickJump.trim().toLowerCase();
     if (!q) return;
-    const match = ADMIN_NAV_GROUPS.flatMap((g) => g.items).find((item) =>
-      item.label.toLowerCase().includes(q)
-    );
+    const match = permittedNavGroups
+      .flatMap((g) => g.items)
+      .find((item) => item.label.toLowerCase().includes(q));
     if (match) {
       navigate(match.to);
       setQuickJump('');
     }
   };
 
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/admin/login', { replace: true });
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
-    <div className="flex h-full flex-col bg-surface-container-lowest border-r border-outline-variant">
+    <div className="flex h-full flex-col border-r border-outline-variant bg-surface-container-lowest">
       <div className="flex h-16 items-center justify-between border-b border-outline-variant px-4">
         <Link to="/admin" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary font-headline font-bold">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
             E
           </div>
           {(!collapsed || isMobile) && (
@@ -179,7 +229,7 @@ export function AdminLayout() {
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Close sidebar"
-            className="rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container cursor-pointer"
+            className="cursor-pointer rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container"
           >
             <X className="h-5 w-5" />
           </button>
@@ -188,7 +238,7 @@ export function AdminLayout() {
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container lg:inline-flex cursor-pointer"
+            className="hidden cursor-pointer rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container lg:inline-flex"
           >
             {collapsed ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -203,7 +253,7 @@ export function AdminLayout() {
         aria-label="Admin sidebar navigation"
         className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
       >
-        {ADMIN_NAV_GROUPS.map((grp) => (
+        {permittedNavGroups.map((grp) => (
           <div key={grp.group}>
             {(!collapsed || isMobile) && (
               <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-outline">
@@ -242,38 +292,48 @@ export function AdminLayout() {
       <div className="border-t border-outline-variant p-3">
         <div
           className={cn(
-            'flex items-center gap-3 rounded-xl bg-surface-container-low p-2.5',
+            'flex items-center gap-2.5 rounded-xl bg-surface-container-low p-2.5',
             collapsed && !isMobile && 'justify-center'
           )}
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-on-primary">
-            {demoSession.user.avatarInitial}
+          <div
+            title={user.displayName}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-on-primary"
+          >
+            {user.avatarInitial || user.displayName.charAt(0).toUpperCase()}
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-semibold text-on-surface">
-                {demoSession.user.displayName}
+                {user.displayName}
               </div>
               <div className="truncate text-[11px] text-on-surface-variant">
-                {(state.adminRoles.find((r) => r.id === demoSession.user.roleId)?.name ||
-                  'Administrator')}{' '}
-                (Preview)
+                {user.roleName || user.roleCode || 'Staff'}
               </div>
             </div>
           )}
           {(!collapsed || isMobile) && (
-            <button
-              type="button"
-              onClick={() => {
-                logoutDemoAdmin();
-                navigate('/admin/login');
-              }}
-              title="Sign out of demo session"
-              aria-label="Sign out of demo session"
-              className="rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container hover:text-error cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setChangePasswordOpen(true)}
+                title="Change password"
+                aria-label="Change password"
+                className="cursor-pointer rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container hover:text-primary"
+              >
+                <KeyRound className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                disabled={loggingOut}
+                title="Sign out"
+                aria-label="Sign out"
+                className="cursor-pointer rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container hover:text-error disabled:opacity-50"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -284,7 +344,7 @@ export function AdminLayout() {
     <div className="flex min-h-screen bg-surface-canvas text-on-surface">
       <aside
         className={cn(
-          'hidden lg:block lg:shrink-0 transition-all duration-200',
+          'hidden transition-all duration-200 lg:block lg:shrink-0',
           collapsed ? 'lg:w-[72px]' : 'lg:w-64'
         )}
       >
@@ -313,7 +373,7 @@ export function AdminLayout() {
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-outline-variant bg-surface text-on-surface lg:hidden cursor-pointer"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-surface text-on-surface lg:hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -322,7 +382,7 @@ export function AdminLayout() {
                   <Link to="/admin" className="hover:text-primary">
                     Admin Console
                   </Link>
-                  {location.pathname !== '/admin' && (
+                  {normalizedPath !== '/admin' && (
                     <>
                       <span>/</span>
                       <span className="truncate font-medium text-on-surface">
@@ -351,26 +411,8 @@ export function AdminLayout() {
               </form>
 
               <Link
-                to="/admin/approvals"
-                title={`${pendingApprovalsCount} items pending review`}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-xs font-medium text-on-surface hover:bg-surface-container whitespace-nowrap"
-              >
-                <CheckSquare className="h-3.5 w-3.5 text-primary" />
-                <span className="tabular-nums">{pendingApprovalsCount} Review</span>
-              </Link>
-
-              <Link
-                to="/admin/question-bank"
-                title={`${openIssueCount} open question reports`}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-xs font-medium text-on-surface hover:bg-surface-container whitespace-nowrap"
-              >
-                <Bell className="h-3.5 w-3.5 text-warning" />
-                <span className="tabular-nums">{openIssueCount} Issues</span>
-              </Link>
-
-              <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary-container/50 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-container/50"
               >
                 <span className="hidden sm:inline">Public Site</span>
                 <span className="sm:hidden">Site</span>
@@ -382,14 +424,28 @@ export function AdminLayout() {
           </div>
 
           <div className="border-t border-outline-variant/60 bg-surface-container-low px-4 py-1.5 text-[11px] text-on-surface-variant sm:px-6">
-            Frontend demonstration session active as <strong>{demoSession.user.displayName}</strong> — changes immediately reflect on the Public Website within this session (no backend database connected).
+            Authenticated backend session as <strong>{user.displayName}</strong> ({user.roleName || user.roleCode || 'Staff'}) — Phase 7D complete (all public and administrative modules connected to the Spring Boot API).
           </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <Outlet />
+          {!routePermitted ? (
+            <AdminAccessDenied
+              title="Insufficient Permissions (403)"
+              message="Your authenticated account does not hold the required backend permission to open this administrative module."
+              requiredPermissions={requiredPermissions}
+            />
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
+
+      <ChangePasswordDialog
+        open={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+        onSuccess={() => navigate('/admin/login', { replace: true })}
+      />
     </div>
   );
 }

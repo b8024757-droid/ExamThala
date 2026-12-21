@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
+import { resolveRenderableAdPlacement } from '@/services/platformPolicy';
 import type { AdPlacementId } from '@/types/models';
 import { cn } from '@/utils/cn';
 
@@ -10,22 +11,12 @@ interface AdContainerProps {
 
 export function AdContainer({ placementId, className }: AdContainerProps) {
   const location = useLocation();
-  const { publicAdapter } = useExamThalaStore();
+  const { adConfig } = usePublicBootstrap();
 
-  // Never render ads in admin routes or active examination attempt pages
-  if (
-    location.pathname.startsWith('/admin') ||
-    /^\/mock-tests\/[^/]+\/attempt/.test(location.pathname)
-  ) {
-    return null;
-  }
-
-  const slot = publicAdapter.getAdPlacement(placementId);
-  if (!slot || !slot.enabled) {
-    return null;
-  }
-
-  if (!slot.desktopEnabled && !slot.mobileEnabled) {
+  // Strictly enforces prohibited route patterns (admin, active CBT attempts, backend patterns)
+  // and keeps Google AdSense disabled (never injects AdSense scripts).
+  const slot = resolveRenderableAdPlacement(location.pathname, placementId, adConfig);
+  if (!slot || !adConfig) {
     return null;
   }
 
@@ -53,7 +44,9 @@ export function AdContainer({ placementId, className }: AdContainerProps) {
       <div className="mt-2 rounded-lg bg-surface-container/70 px-4 py-4">
         <p className="text-xs font-semibold text-on-surface">{slot.sponsorLabel}</p>
         <p className="mt-0.5 text-xs text-on-surface-variant">
-          Configurable placement preview ({slot.id}) — managed in Admin Advertisement Management.
+          {adConfig.adsenseActive
+            ? `Approved placement active (${slot.id})`
+            : `AdSense disabled — placement ready (${slot.id})`}
         </p>
       </div>
     </aside>

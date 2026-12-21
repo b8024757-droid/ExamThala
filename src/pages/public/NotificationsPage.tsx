@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calendar, Clock } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { publicContentApi } from '@/services/publicContentApi';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
+import { PaginationBar } from '@/components/shared/PaginationBar';
 import { SearchFilterBar } from '@/components/shared/SearchFilterBar';
 import { RecruitmentStatusBadge } from '@/components/shared/StatusBadge';
 import { AdContainer } from '@/components/shared/AdContainer';
@@ -16,48 +18,46 @@ const PAGE_SIZE = 6;
 
 export default function NotificationsPage() {
   usePageSeo({ pageId: 'notifications' });
-  const { publicAdapter } = useExamThalaStore();
 
-  const notifications = publicAdapter.getPublishedNotifications();
-  const categories = publicAdapter.getPublishedCategories();
-  const bodies = publicAdapter.getPublishedRecruitingBodies();
+  const { data: categoriesData } = useAsyncResource(
+    (signal) => publicContentApi.getCategories({ signal }),
+    []
+  );
+  const { data: bodiesData } = useAsyncResource(
+    (signal) => publicContentApi.getRecruitingBodies(undefined, { signal }),
+    []
+  );
+
+  const categories = categoriesData ?? [];
+  const bodies = bodiesData ?? [];
 
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(0);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return notifications.filter((n) => {
-      if (categoryFilter !== 'all' && n.categoryId !== categoryFilter) return false;
-      if (statusFilter === 'closing_soon' && !n.closingSoon) return false;
-      if (
-        statusFilter !== 'all' &&
-        statusFilter !== 'closing_soon' &&
-        n.recruitmentStatus !== statusFilter
-      ) {
-        return false;
-      }
-      if (q) {
-        return (
-          n.title.toLowerCase().includes(q) ||
-          n.summary.toLowerCase().includes(q) ||
-          n.cycleYear.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [notifications, query, categoryFilter, statusFilter]);
+  const { data: paged, isLoading, error, reload } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getNotifications(
+        {
+          q: query.trim() || undefined,
+          categoryId: categoryFilter === 'all' ? undefined : categoryFilter,
+          recruitmentStatus: statusFilter === 'all' ? undefined : statusFilter,
+          page,
+          size: PAGE_SIZE,
+        },
+        { signal, bypassCache }
+      ),
+    [query, categoryFilter, statusFilter, page]
+  );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const notifications = paged?.content ?? [];
 
   const reset = () => {
     setQuery('');
     setCategoryFilter('all');
     setStatusFilter('all');
-    setPage(1);
+    setPage(0);
   };
 
   return (
@@ -78,7 +78,7 @@ export default function NotificationsPage() {
         searchQuery={query}
         onSearchChange={(val) => {
           setQuery(val);
-          setPage(1);
+          setPage(0);
         }}
         searchPlaceholder="Search notifications by exam or cycle..."
         onReset={reset}
@@ -89,7 +89,7 @@ export default function NotificationsPage() {
             value: categoryFilter,
             onChange: (val) => {
               setCategoryFilter(val);
-              setPage(1);
+              setPage(0);
             },
             options: [
               { label: 'All Categories', value: 'all' },
@@ -102,14 +102,15 @@ export default function NotificationsPage() {
             value: statusFilter,
             onChange: (val) => {
               setStatusFilter(val);
-              setPage(1);
+              setPage(0);
             },
             options: [
               { label: 'All Alerts', value: 'all' },
               { label: 'Applications Open', value: 'active' },
-              { label: 'Closing Soon', value: 'closing_soon' },
               { label: 'Upcoming', value: 'upcoming' },
               { label: 'Closed', value: 'closed' },
+              { label: 'Completed', value: 'completed' },
+              { label: 'Cancelled', value: 'cancelled' },
             ],
           },
         ]}
@@ -117,7 +118,13 @@ export default function NotificationsPage() {
 
       <AdContainer placementId="notifications-inline" />
 
-      {filtered.length === 0 ? (
+      {error && (
+        <ErrorState error={error} title="Unable to load notifications" onRetry={reload} />
+      )}
+
+      {isLoading ? (
+        <LoadingState message="Loading published notifications..." />
+      ) : !error && notifications.length === 0 ? (
         <EmptyState
           title="No notifications match your filters"
           description="Clear filters to browse all published recruitment alerts."
@@ -125,7 +132,7 @@ export default function NotificationsPage() {
         />
       ) : (
         <div className="space-y-4">
-          {paged.map((n) => {
+          {notifications.map((n) => {
             const body = bodies.find((b) => b.id === n.recruitingBodyId);
             return (
               <Card key={n.id} interactive="public" className="group">
@@ -177,28 +184,15 @@ export default function NotificationsPage() {
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Previous
-          </Button>
-          <span className="text-xs font-medium text-on-surface-variant tabular-nums">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
-        </div>
+      {paged && (
+        <PaginationBar
+          page={paged.page}
+          size={paged.size}
+          totalElements={paged.totalElements}
+          totalPages={paged.totalPages}
+          onPageChange={setPage}
+          disabled={isLoading}
+        />
       )}
     </div>
   );

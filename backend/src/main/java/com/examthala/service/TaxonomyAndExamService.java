@@ -52,7 +52,7 @@ public class TaxonomyAndExamService {
             "upcoming", "active", "closed", "completed", "cancelled"
     );
     private static final Set<String> VALID_JURISDICTIONS = Set.of("central", "state");
-    private static final Set<String> VALID_EXAM_LEVELS = Set.of("central", "state", "banking", "defence");
+    private static final Set<String> VALID_EXAM_LEVELS = Set.of("graduate", "higher_secondary", "diploma", "all_india");
 
     private static final Map<String, String> CATEGORY_SORTS = Map.of(
             "displayOrder", "displayOrder",

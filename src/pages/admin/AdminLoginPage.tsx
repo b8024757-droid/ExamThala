@@ -1,50 +1,167 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, BookOpenCheck, Lock, ShieldAlert } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import {
+  AlertCircle,
+  BookOpenCheck,
+  CheckCircle2,
+  KeyRound,
+  Loader2,
+  Lock,
+  ShieldCheck,
+  UserPlus,
+} from 'lucide-react';
+import type { z } from 'zod';
+import { useAuth } from '@/contexts/AuthContext';
+import { authApi } from '@/services/authApi';
+import { ApiError } from '@/services/apiClient';
 import { usePageSeo } from '@/hooks/usePageSeo';
-import { adminLoginSchema } from '@/schemas/validation';
+import { acceptInvitationSchema, adminLoginSchema } from '@/schemas/validation';
+import { getFirstAccessibleAdminRoute } from '@/utils/rbac';
 import { Button } from '@/components/ui/Button';
 import { FieldLabel, Input } from '@/components/ui/Input';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
-import type { z } from 'zod';
 
 type LoginValues = z.infer<typeof adminLoginSchema>;
+type AcceptInviteValues = z.infer<typeof acceptInvitationSchema>;
+
+interface LocationState {
+  from?: string;
+}
 
 export default function AdminLoginPage() {
   usePageSeo({
     title: 'Admin Console Sign In | ExamThala',
-    description: 'Demonstration sign-in screen for the ExamThala editorial admin console.',
+    description: 'Secure staff authentication for the ExamThala editorial admin console.',
     noIndex: true,
   });
 
   const navigate = useNavigate();
-  const { loginDemoAdmin } = useExamThalaStore();
-  const [authError, setAuthError] = useState<string | null>(null);
-
+  const location = useLocation();
   const {
-    register,
-    handleSubmit,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm<LoginValues>({
+    status,
+    user,
+    sessionMessage,
+    backendUnavailable,
+    restoreSession,
+    login,
+    clearSessionMessage,
+  } = useAuth();
+
+  const [mode, setMode] = useState<'login' | 'accept-invite'>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'invite' || params.get('token') ? 'accept-invite' : 'login';
+  });
+
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authCorrelationId, setAuthCorrelationId] = useState<string | null>(null);
+  const [inviteSuccessMessage, setInviteSuccessMessage] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteCorrelationId, setInviteCorrelationId] = useState<string | null>(null);
+
+  const requestedFrom = (location.state as LocationState | null)?.from;
+
+  useEffect(() => {
+    if (status === 'initializing') {
+      void restoreSession();
+    }
+  }, [status, restoreSession]);
+
+  useEffect(() => {
+    if (status === 'authenticated' && user) {
+      const target =
+        requestedFrom && requestedFrom.startsWith('/admin') && requestedFrom !== '/admin/login'
+          ? requestedFrom
+          : getFirstAccessibleAdminRoute(user) || '/admin';
+      navigate(target, { replace: true });
+    }
+  }, [status, user, requestedFrom, navigate]);
+
+  const loginForm = useForm<LoginValues>({
     resolver: zodResolver(adminLoginSchema),
     defaultValues: {
-      email: 'admini@examthala.example',
-      password: 'demo-password',
+      email: '',
+      password: '',
     },
   });
 
-  const onSubmit = (values: LoginValues) => {
+  const initialToken = new URLSearchParams(location.search).get('token') || '';
+
+  const inviteForm = useForm<AcceptInviteValues>({
+    resolver: zodResolver(acceptInvitationSchema),
+    defaultValues: {
+      token: initialToken,
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  const onLoginSubmit = async (values: LoginValues) => {
     setAuthError(null);
-    if (values.password === 'wrongpass') {
-      setAuthError('Simulated invalid credentials preview. Use demo-password or click Sign In.');
-      return;
+    setAuthCorrelationId(null);
+    setInviteSuccessMessage(null);
+    clearSessionMessage();
+
+    try {
+      const signedInUser = await login({
+        email: values.email,
+        password: values.password,
+      });
+      const target =
+        requestedFrom && requestedFrom.startsWith('/admin') && requestedFrom !== '/admin/login'
+          ? requestedFrom
+          : getFirstAccessibleAdminRoute(signedInUser) || '/admin';
+      navigate(target, { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.fieldErrors.length > 0) {
+          err.fieldErrors.forEach((fe) => {
+            if (fe.field === 'email' || fe.field === 'password') {
+              loginForm.setError(fe.field, { message: fe.message });
+            }
+          });
+        }
+        setAuthError(err.message);
+        setAuthCorrelationId(err.correlationId);
+      } else {
+        setAuthError('Unable to sign in. Verify your connection and try again.');
+      }
     }
-    loginDemoAdmin(values.email);
-    navigate('/admin');
+  };
+
+  const onAcceptInviteSubmit = async (values: AcceptInviteValues) => {
+    setInviteError(null);
+    setInviteCorrelationId(null);
+    setInviteSuccessMessage(null);
+
+    try {
+      const activatedUser = await authApi.acceptInvitation({
+        token: values.token.trim(),
+        password: values.password,
+      });
+      inviteForm.reset({ token: '', password: '', confirmPassword: '' });
+      loginForm.setValue('email', activatedUser.email);
+      loginForm.setValue('password', '');
+      setInviteSuccessMessage(
+        `Account activated for ${activatedUser.displayName} (${activatedUser.email}). You can now sign in with your new password.`
+      );
+      setMode('login');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.fieldErrors.length > 0) {
+          err.fieldErrors.forEach((fe) => {
+            if (fe.field === 'token' || fe.field === 'password') {
+              inviteForm.setError(fe.field, { message: fe.message });
+            }
+          });
+        }
+        setInviteError(err.message);
+        setInviteCorrelationId(err.correlationId);
+      } else {
+        setInviteError('Unable to accept invitation. Please verify the token and try again.');
+      }
+    }
   };
 
   return (
@@ -68,12 +185,12 @@ export default function AdminLoginPage() {
             Manage examinations, syllabi, PDF imports, and verified mock tests in one calm workspace.
           </h1>
           <p className="max-w-lg text-sm leading-relaxed text-soft-ivory/85">
-            Changes published here immediately reflect across the ExamThala public portal during this browser session.
+            Role-based access is verified by the ExamThala Spring Boot API using short-lived in-memory JWT access tokens, rotating HttpOnly refresh cookies, and CSRF protection.
           </p>
         </div>
 
-        <div className="rounded-xl border border-soft-mint/25 bg-midnight-green/60 p-4 text-xs text-soft-ivory/90">
-          <strong>Demonstration Behavior Notice:</strong> This login screen demonstrates frontend UI validation and session entry only. Real authentication, JWT/session cookies, and RBAC enforcement require a backend service.
+        <div className="rounded-xl border border-soft-mint/25 bg-midnight-green/60 p-4 text-xs leading-relaxed text-soft-ivory/90">
+          <strong>Session Security Notice:</strong> Access tokens are kept strictly in browser memory and are never saved to localStorage. Production deployments should use a same-origin reverse proxy or same-site subdomains for cookie-based session renewal.
         </div>
       </div>
 
@@ -86,77 +203,257 @@ export default function AdminLoginPage() {
         </div>
 
         <div className="mx-auto w-full max-w-md space-y-6">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-lg border border-warning/40 bg-warning-container px-3 py-1.5 text-xs font-medium text-on-warning-container">
-              <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-              <span>Demonstration Access Only — Not Production Authentication</span>
-            </div>
-            <h2 className="mt-4 font-headline text-2xl font-bold text-on-surface">
-              Sign in as Admini
-            </h2>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              Pre-filled demo staff credentials are ready below.
-            </p>
-          </div>
-
-          {authError && (
-            <div className="flex items-start gap-2 rounded-xl border border-error bg-error-container p-3 text-xs text-on-error-container">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{authError}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div>
-              <FieldLabel htmlFor="admin-email">Staff Email</FieldLabel>
-              <Input id="admin-email" type="email" {...register('email')} />
-              {errors.email && (
-                <p className="mt-1 text-xs text-error">{errors.email.message}</p>
-              )}
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary-container/50 px-3 py-1.5 text-xs font-medium text-on-primary-container">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>Authenticated Spring Boot Admin Access</span>
             </div>
 
             <div>
-              <FieldLabel htmlFor="admin-password">Password</FieldLabel>
-              <Input id="admin-password" type="password" {...register('password')} />
-              {errors.password && (
-                <p className="mt-1 text-xs text-error">{errors.password.message}</p>
-              )}
+              <h2 className="font-headline text-2xl font-bold text-on-surface">
+                {mode === 'login' ? 'Sign in to Admin Console' : 'Accept Staff Invitation'}
+              </h2>
+              <p className="mt-1 text-sm text-on-surface-variant">
+                {mode === 'login'
+                  ? 'Enter your authorized ExamThala staff credentials.'
+                  : 'Enter the single-use invitation token provided manually by your administrator and set a strong password.'}
+              </p>
             </div>
 
-            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-              <Lock className="h-4 w-4" />
-              <span>Enter Admin Console</span>
-            </Button>
-          </form>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-4 text-xs text-on-surface-variant">
-            <span>Demo State Previews:</span>
-            <div className="flex gap-2">
+            <div className="flex gap-2 border-b border-outline-variant pb-2">
               <button
                 type="button"
                 onClick={() => {
-                  setValue('email', 'admini@examthala.example');
-                  setValue('password', 'demo-password');
-                  setAuthError(null);
+                  setMode('login');
+                  setInviteError(null);
+                  setInviteCorrelationId(null);
                 }}
-                className="font-semibold text-primary hover:underline cursor-pointer"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  mode === 'login'
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface-variant hover:bg-surface-container'
+                }`}
               >
-                Reset Valid Demo
+                <Lock className="h-3.5 w-3.5" />
+                <span>Sign In</span>
               </button>
-              <span>•</span>
               <button
                 type="button"
-                onClick={() => setValue('password', 'wrongpass')}
-                className="font-semibold text-warning hover:underline cursor-pointer"
+                onClick={() => {
+                  setMode('accept-invite');
+                  setAuthError(null);
+                  setAuthCorrelationId(null);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  mode === 'accept-invite'
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface-variant hover:bg-surface-container'
+                }`}
               >
-                Simulate Error
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>Accept Invitation</span>
               </button>
             </div>
           </div>
+
+          {status === 'initializing' && (
+            <div className="flex items-center gap-2 rounded-xl border border-outline-variant bg-surface-container-low p-3 text-xs text-on-surface-variant">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              <span>Checking for an existing authenticated session...</span>
+            </div>
+          )}
+
+          {backendUnavailable && (
+            <div className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning-container p-3 text-xs text-on-warning-container">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                The authentication API could not be reached. Ensure the Spring Boot backend is running and <code className="font-mono">VITE_API_BASE_URL</code> or the Vite dev proxy target is configured correctly.
+              </span>
+            </div>
+          )}
+
+          {sessionMessage && mode === 'login' && (
+            <div className="flex items-start gap-2 rounded-xl border border-info/40 bg-info-container p-3 text-xs text-on-info-container">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{sessionMessage}</span>
+            </div>
+          )}
+
+          {inviteSuccessMessage && mode === 'login' && (
+            <div className="flex items-start gap-2 rounded-xl border border-success/40 bg-success-container p-3 text-xs text-on-success-container">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{inviteSuccessMessage}</span>
+            </div>
+          )}
+
+          {mode === 'login' ? (
+            <>
+              {authError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-error bg-error-container p-3 text-xs text-on-error-container"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="space-y-1">
+                    <span>{authError}</span>
+                    {authCorrelationId && (
+                      <div className="font-mono text-[11px] opacity-80">
+                        Reference ID: {authCorrelationId}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                <div>
+                  <FieldLabel htmlFor="admin-email">Staff Email</FieldLabel>
+                  <Input
+                    id="admin-email"
+                    type="email"
+                    autoComplete="username"
+                    placeholder="name@examthala.org"
+                    {...loginForm.register('email')}
+                  />
+                  {loginForm.formState.errors.email && (
+                    <p className="mt-1 text-xs text-error">
+                      {loginForm.formState.errors.email.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <FieldLabel htmlFor="admin-password">Password</FieldLabel>
+                  <Input
+                    id="admin-password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    {...loginForm.register('password')}
+                  />
+                  {loginForm.formState.errors.password && (
+                    <p className="mt-1 text-xs text-error">
+                      {loginForm.formState.errors.password.message}
+                    </p>
+                  )}
+                </div>
+
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full"
+                  disabled={loginForm.formState.isSubmitting}
+                >
+                  {loginForm.formState.isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Lock className="h-4 w-4" />
+                  )}
+                  <span>
+                    {loginForm.formState.isSubmitting ? 'Signing In...' : 'Sign In'}
+                  </span>
+                </Button>
+              </form>
+            </>
+          ) : (
+            <>
+              {inviteError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-error bg-error-container p-3 text-xs text-on-error-container"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="space-y-1">
+                    <span>{inviteError}</span>
+                    {inviteCorrelationId && (
+                      <div className="font-mono text-[11px] opacity-80">
+                        Reference ID: {inviteCorrelationId}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <form
+                onSubmit={inviteForm.handleSubmit(onAcceptInviteSubmit)}
+                className="space-y-4"
+              >
+                <div>
+                  <FieldLabel htmlFor="invite-token">Single-Use Invitation Token</FieldLabel>
+                  <Input
+                    id="invite-token"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="Paste the token shared by your Super Admin"
+                    {...inviteForm.register('token')}
+                  />
+                  {inviteForm.formState.errors.token && (
+                    <p className="mt-1 text-xs text-error">
+                      {inviteForm.formState.errors.token.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <FieldLabel htmlFor="invite-password">New Password</FieldLabel>
+                  <Input
+                    id="invite-password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Minimum 12 chars with upper, lower, digit, symbol"
+                    {...inviteForm.register('password')}
+                  />
+                  {inviteForm.formState.errors.password && (
+                    <p className="mt-1 text-xs text-error">
+                      {inviteForm.formState.errors.password.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <FieldLabel htmlFor="invite-confirm">Confirm New Password</FieldLabel>
+                  <Input
+                    id="invite-confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Re-enter your new password"
+                    {...inviteForm.register('confirmPassword')}
+                  />
+                  {inviteForm.formState.errors.confirmPassword && (
+                    <p className="mt-1 text-xs text-error">
+                      {inviteForm.formState.errors.confirmPassword.message}
+                    </p>
+                  )}
+                </div>
+
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full"
+                  disabled={inviteForm.formState.isSubmitting}
+                >
+                  {inviteForm.formState.isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <KeyRound className="h-4 w-4" />
+                  )}
+                  <span>
+                    {inviteForm.formState.isSubmitting
+                      ? 'Activating Account...'
+                      : 'Activate Staff Account'}
+                  </span>
+                </Button>
+              </form>
+
+              <p className="text-xs leading-relaxed text-on-surface-variant">
+                Invitations are issued manually out-of-band. Automated email delivery is not configured on the backend.
+              </p>
+            </>
+          )}
         </div>
 
         <p className="text-center text-xs text-outline">
-          ExamThala Editorial Console • Super Admin Profile: Admini (A)
+          ExamThala Editorial Console • Authoritative RBAC enforced by Spring Boot API
         </p>
       </div>
     </div>

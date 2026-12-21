@@ -1,25 +1,43 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Clock, Map as MapIcon } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { publicContentApi } from '@/services/publicContentApi';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Input';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
+import { PaginationBar } from '@/components/shared/PaginationBar';
+
+const PAGE_SIZE = 10;
 
 export default function PreparationRoadmapsPage() {
   usePageSeo({ pageId: 'preparation-roadmaps' });
-  const { publicAdapter } = useExamThalaStore();
 
-  const roadmaps = publicAdapter.getPublishedRoadmaps();
-  const exams = publicAdapter.getPublishedExaminations();
   const [selectedExamId, setSelectedExamId] = useState<string>('all');
+  const [page, setPage] = useState(0);
 
-  const visibleRoadmaps =
-    selectedExamId === 'all'
-      ? roadmaps
-      : roadmaps.filter((r) => r.examinationId === selectedExamId);
+  const { data: examsPage } = useAsyncResource(
+    (signal) => publicContentApi.getExaminations({ size: 100 }, { signal }),
+    []
+  );
+  const exams = examsPage?.content ?? [];
+
+  const { data: paged, isLoading, error, reload } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getRoadmaps(
+        {
+          examinationId: selectedExamId === 'all' ? undefined : selectedExamId,
+          page,
+          size: PAGE_SIZE,
+        },
+        { signal, bypassCache }
+      ),
+    [selectedExamId, page]
+  );
+
+  const roadmaps = paged?.content ?? [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
@@ -31,7 +49,7 @@ export default function PreparationRoadmapsPage() {
           Stage-by-Stage Preparation Roadmaps
         </h1>
         <p className="max-w-2xl text-sm text-on-surface-variant">
-          Structured weekly timelines taking aspirants from foundation concepts to full-length CBT mock mastery.
+          Structured weekly timelines taking aspirants from foundation concepts to full-length examination readiness.
         </p>
       </div>
 
@@ -44,7 +62,10 @@ export default function PreparationRoadmapsPage() {
           <Select
             aria-label="Filter roadmap by exam"
             value={selectedExamId}
-            onChange={(e) => setSelectedExamId(e.target.value)}
+            onChange={(e) => {
+              setSelectedExamId(e.target.value);
+              setPage(0);
+            }}
           >
             <option value="all">All Published Roadmaps</option>
             {exams.map((e) => (
@@ -56,14 +77,20 @@ export default function PreparationRoadmapsPage() {
         </div>
       </div>
 
-      {visibleRoadmaps.length === 0 ? (
+      {error && (
+        <ErrorState error={error} title="Unable to load roadmaps" onRetry={reload} />
+      )}
+
+      {isLoading ? (
+        <LoadingState message="Loading preparation roadmaps..." />
+      ) : !error && roadmaps.length === 0 ? (
         <EmptyState
           title="No roadmaps found for this exam"
           description="Select All Published Roadmaps to inspect available preparation schedules."
         />
       ) : (
         <div className="space-y-8">
-          {visibleRoadmaps.map((rm) => {
+          {roadmaps.map((rm) => {
             const exam = exams.find((e) => e.id === rm.examinationId);
             return (
               <Card key={rm.id}>
@@ -97,8 +124,8 @@ export default function PreparationRoadmapsPage() {
                           {phase.title}
                         </h3>
                         <ul className="space-y-1.5 text-xs text-on-surface-variant">
-                          {phase.objectives.map((obj) => (
-                            <li key={obj} className="flex items-start gap-2">
+                          {phase.objectives.map((obj, idx) => (
+                            <li key={`${obj}-${idx}`} className="flex items-start gap-2">
                               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
                               <span>{obj}</span>
                             </li>
@@ -132,6 +159,17 @@ export default function PreparationRoadmapsPage() {
             );
           })}
         </div>
+      )}
+
+      {paged && (
+        <PaginationBar
+          page={paged.page}
+          size={paged.size}
+          totalElements={paged.totalElements}
+          totalPages={paged.totalPages}
+          onPageChange={setPage}
+          disabled={isLoading}
+        />
       )}
     </div>
   );

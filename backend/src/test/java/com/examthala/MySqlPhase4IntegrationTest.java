@@ -85,7 +85,7 @@ class MySqlPhase4IntegrationTest {
         exam.setShortCode("CBT");
         exam.setCategory(cat);
         exam.setRecruitingBody(body);
-        exam.setLevel("state");
+        exam.setLevel("graduate");
         exam.setSummary("Summary");
         exam.setEligibilitySummary("Degree");
         exam.setAgeLimitSummary("18-32");

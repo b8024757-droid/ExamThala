@@ -1,27 +1,95 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, FileText } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { ArrowRight, BookOpen, CheckCircle2, Download, FileText } from 'lucide-react';
+import { publicContentApi } from '@/services/publicContentApi';
+import { platformApi } from '@/services/platformApi';
+import { formatFileSize, triggerSafeBlobDownload } from '@/services/platformPolicy';
+import { ApiError, formatApiErrorMessage } from '@/services/apiClient';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
 import { AdContainer } from '@/components/shared/AdContainer';
 import { formatExamDate } from '@/utils/format';
 
 export default function StudyResourceDetailsPage() {
   const { slug = '' } = useParams();
-  const { publicAdapter } = useExamThalaStore();
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  const resource = publicAdapter.getPublishedStudyResourceBySlug(slug);
-  const exams = publicAdapter.getPublishedExaminations();
+  const { data: resource, isLoading, error, reload } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getStudyResourceBySlug(slug, { signal, bypassCache }),
+    [slug],
+    { enabled: Boolean(slug) }
+  );
+
+  const { data: fileMeta, error: fileMetaError } = useAsyncResource(
+    (signal) => platformApi.getPublicStudyResourceFileMetadata(slug, signal),
+    [slug],
+    { enabled: Boolean(slug && resource) }
+  );
+
+  const { data: examsPage } = useAsyncResource(
+    (signal) => publicContentApi.getExaminations({ size: 100 }, { signal }),
+    []
+  );
 
   usePageSeo({
     title: resource
       ? `${resource.title} | ExamThala`
-      : 'Study Resource Not Found | ExamThala',
+      : 'Study Resource Details | ExamThala',
     description: resource?.summary,
   });
+
+  const handleDownloadPdf = async () => {
+    if (!fileMeta || downloading) return;
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const blob = await platformApi.downloadPublicStudyResourceFile(slug);
+      triggerSafeBlobDownload(blob, fileMeta.fileName);
+    } catch (err) {
+      setDownloadError(
+        formatApiErrorMessage(err, 'Unable to download the study resource PDF right now.')
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16">
+        <LoadingState message="Loading study resource guide..." />
+      </div>
+    );
+  }
+
+  if (error) {
+    if (error instanceof ApiError && error.isNotFound) {
+      return (
+        <div className="mx-auto max-w-4xl px-4 py-16">
+          <EmptyState
+            title="Study resource not found"
+            description="This resource guide is not published or may have been moved."
+            action={
+              <Link to="/study-resources">
+                <Button>Back to Resource Library</Button>
+              </Link>
+            }
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16">
+        <ErrorState error={error} title="Unable to load study resource" onRetry={reload} />
+      </div>
+    );
+  }
 
   if (!resource) {
     return (
@@ -39,12 +107,11 @@ export default function StudyResourceDetailsPage() {
     );
   }
 
-  const exam = exams.find((e) => e.id === resource.examinationId);
-  const relatedMockTests = exam
-    ? publicAdapter
-        .getPublishedMockTests()
-        .filter((m) => m.examinationId === exam.id)
-    : [];
+  const exam = (examsPage?.content ?? []).find((e) => e.id === resource.examinationId);
+  const nonMissingFileError =
+    fileMetaError && !(fileMetaError instanceof ApiError && fileMetaError.isNotFound)
+      ? fileMetaError
+      : null;
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
@@ -81,26 +148,68 @@ export default function StudyResourceDetailsPage() {
               {resource.summary}
             </p>
 
-            <div className="mt-6 border-t border-outline-variant pt-6">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-outline">
-                Included Study Highlights
-              </h2>
-              <ul className="mt-4 space-y-3">
-                {resource.highlights.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 text-sm text-on-surface"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {resource.highlights.length > 0 && (
+              <div className="mt-6 border-t border-outline-variant pt-6">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-outline">
+                  Included Study Highlights
+                </h2>
+                <ul className="mt-4 space-y-3">
+                  {resource.highlights.map((item, idx) => (
+                    <li
+                      key={`${item}-${idx}`}
+                      className="flex items-start gap-2.5 text-sm text-on-surface"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-            <div className="mt-6 rounded-xl bg-surface-container-low p-4 text-xs text-on-surface-variant">
-              <FileText className="mb-1.5 h-4 w-4 text-primary" />
-              Study material metadata & structured outline view. In production, verified PDF packs and downloadable worksheets connect via secure storage URLs.
+            <div className="mt-6 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+              {fileMeta ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-on-surface">
+                      <FileText className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="truncate">{fileMeta.fileName}</span>
+                    </div>
+                    <div className="mt-0.5 text-xs text-on-surface-variant">
+                      PDF Document • {formatFileSize(fileMeta.fileSizeBytes)}
+                      {fileMeta.pageCount ? ` • ${fileMeta.pageCount} pages` : ''}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    disabled={downloading}
+                    onClick={() => void handleDownloadPdf()}
+                  >
+                    <Download className="h-4 w-4" />
+                    {downloading ? 'Downloading...' : 'Download PDF'}
+                  </Button>
+                </div>
+              ) : nonMissingFileError ? (
+                <div className="text-xs text-error">
+                  {formatApiErrorMessage(
+                    nonMissingFileError,
+                    'Unable to check PDF attachment availability.'
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+                  <FileText className="h-4 w-4 shrink-0 text-outline" />
+                  <span>
+                    No downloadable PDF attachment has been uploaded for this study resource yet.
+                  </span>
+                </div>
+              )}
+
+              {downloadError && (
+                <p role="alert" className="mt-2 text-xs text-error">
+                  {downloadError}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -122,26 +231,6 @@ export default function StudyResourceDetailsPage() {
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          {relatedMockTests.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Practice Mock Tests</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2.5">
-                {relatedMockTests.map((mt) => (
-                  <Link
-                    key={mt.id}
-                    to={`/mock-tests/${mt.slug}`}
-                    className="et-card-interactive group flex items-center justify-between gap-2 rounded-lg border border-outline-variant p-3 text-xs"
-                  >
-                    <span className="min-w-0 font-semibold text-on-surface">{mt.title}</span>
-                    <ArrowRight className="h-4 w-4 text-primary shrink-0 et-arrow-shift" />
-                  </Link>
-                ))}
               </CardContent>
             </Card>
           )}

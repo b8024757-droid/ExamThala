@@ -26,16 +26,16 @@ All endpoints are served under `/api/v1` (except Actuator health probes). Error 
 | 18 | `/search` | `GET /public/search?q=&type=&limit=` | Public | Mandatory `noindex`; searches exams, notifications, study resources, current affairs, syllabi |
 | 19 | `/about` | `GET /public/bootstrap`, `GET /public/seo/about` *(if configured)* | Public | Static copy + approved public settings |
 | 20 | `/contact` | `POST /public/contact-enquiries`, `GET /public/settings` | Public (rate-limited) | Honeypot `website`, 429 on abuse, `emailDeliveryStatus='not_configured'` |
-| 21 | `/privacy` | `GET /public/settings` | Public | Approved support email & notice settings |
-| 22 | `/terms` | `GET /public/settings` | Public | Approved support email & notice settings |
-| 23 | `/disclaimer` | `GET /public/settings` | Public | Approved support email & notice settings |
+| 21 | `/faq` | `GET /public/bootstrap`, `GET /public/settings` | Public | Static FAQ copy + approved public settings (preserved existing frontend route) |
+| 22 | `/privacy-policy` | `GET /public/settings` | Public | Approved support email & notice settings (preserved existing frontend route) |
+| 23 | `/terms-and-disclaimer` | `GET /public/settings` | Public | Combined terms & disclaimer route matching existing frontend route registry |
 
 ## 2. Admin Console Route Matrix (20 Routes)
 
 | # | Admin Route | Backend Endpoints | Permission(s) |
 | :---: | :--- | :--- | :--- |
-| 1 | `/admin/login` | `GET /auth/csrf`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Public / CSRF cookie |
-| 2 | `/admin` | `GET /admin/dashboard/summary` | Staff permissions (sensitive fields masked) |
+| 1 | `/admin/login` | `GET /auth/csrf`, `POST /auth/login`, `POST /auth/refresh`, `GET /auth/me`, `POST /auth/logout`, `POST /auth/change-password`, `POST /invitations/accept` | Public for `/csrf`, `/login`, `/refresh`, `/logout`, `/invitations/accept`; Bearer JWT for `/me`, `/change-password`; CSRF header `X-XSRF-TOKEN` required on `/refresh`, `/logout` |
+| 2 | `/admin` | `GET /admin/dashboard/summary` | Any staff module permission (`exams:write`, `notifications:draft`, `notifications:publish`, `study_resources:write`, `current_affairs:write`, `question_bank:verify`, `mock_tests:review`, `mock_tests:publish`, `settings:write`, `approvals:manage`, `audit_logs:read`) |
 | 3 | `/admin/categories` | `GET/POST/PUT/PATCH/DELETE /admin/categories` | `exams:write` (`approvals:manage` publish) |
 | 4 | `/admin/recruiting-bodies` | `GET/POST/PUT/PATCH/DELETE /admin/recruiting-bodies` | `exams:write` (`approvals:manage` publish) |
 | 5 | `/admin/exams` | `GET/POST/PUT/PATCH/DELETE /admin/examinations`, `POST /{id}/duplicate` | `exams:write` (`approvals:manage` publish) |
@@ -49,7 +49,7 @@ All endpoints are served under `/api/v1` (except Actuator health probes). Error 
 | 13 | `/admin/mock-tests` | `GET/POST/PUT /admin/mock-tests`, `POST /{id}/submit-review`, `POST /{id}/revisions`, `GET /{id}/versions/{vid}/validation`, `POST /{id}/versions/{vid}/publish`, `POST /{id}/archive` | `mock_tests:review` / `mock_tests:publish` |
 | 14 | `/admin/mock-test-analytics` | `GET /admin/mock-tests/analytics` | `mock_tests:review` |
 | 15 | `/admin/approvals` | `GET /admin/approvals/queue`, `/history`, `/{type}/{id}/reviews`, `PATCH /admin/approvals/{type}/{id}` | `approvals:manage` |
-| 16 | `/admin/users` | `GET /admin/users`, `GET /admin/roles`, `POST /admin/users/invite`, `PATCH /{id}/role`, `PATCH /{id}/status`, `POST /invitations/accept` | `users:manage` |
+| 16 | `/admin/users` | `GET /admin/users`, `GET /admin/users/{id}`, `POST /admin/users/invite`, `POST /admin/users/{id}/invitations/revoke`, `PATCH /admin/users/{id}/role`, `PATCH /admin/users/{id}/status`, `GET /admin/roles`, `GET /admin/permissions`, `PUT /admin/roles/{id}/permissions` | `users:manage` (`PUT /admin/roles/{id}/permissions` additionally requires `ROLE_SUPER_ADMIN`) |
 | 17 | `/admin/audit-logs` | `GET /admin/audit-logs`, `GET /admin/security-events` | `audit_logs:read` |
 | 18 | `/admin/seo` | `GET /admin/seo`, `GET /admin/seo/{pageId}`, `PUT /admin/seo/{id}` | `seo:write` |
 | 19 | `/admin/advertisements` | `GET /admin/ad-placements`, `PUT /admin/ad-placements/{id}` | `ads:write` |
@@ -62,3 +62,6 @@ All endpoints are served under `/api/v1` (except Actuator health probes). Error 
 - **Contact Form Honeypot**: Include a hidden `website` field (empty string `""` for real users) when posting to `POST /api/v1/public/contact-enquiries`. Display an honest notice reflecting `emailDeliveryStatus` when equal to `'not_configured'`.
 - **AdSense Readiness**: `AdContainer` must honor `adsenseActive`, `prohibitedRoutePatterns`, and per-placement `enabled`/`desktopEnabled`/`mobileEnabled` from `GET /api/v1/public/ad-placements`. Do not inject any AdSense script while `adsenseActive === false`.
 - **SEO Safety**: `usePageSeo` must use `robotsDirective` (`noindex, nofollow` whenever `effectiveAllowIndexing === false`).
+- **Additional Verified Platform Endpoints**: `PublicPlatformController` also exposes `GET /api/v1/public/seo`, `GET /api/v1/public/seo/{pageId}`, and `GET /api/v1/public/ad-placements/{id}`.
+- **Cookie & Deployment Note**: Refresh cookies are scoped to `Path=/api/v1/auth` with `HttpOnly` and default `SameSite=Lax`. Production deployments must use a same-origin reverse proxy (recommended) or same-site subdomains so browsers send `examthala_rt` and `XSRF-TOKEN` cookies reliably.
+- **CORS Headers**: Backend exposes `X-Request-Id` and permits `Authorization`, `Content-Type`, `X-Request-Id`, `X-XSRF-TOKEN`, `X-Attempt-Token`, and `Accept`.

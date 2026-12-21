@@ -1,37 +1,88 @@
-import { useMemo, useState } from 'react';
-import { History, Info } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { useState } from 'react';
+import { History, Info, RefreshCw } from 'lucide-react';
+import { platformApi } from '@/services/platformApi';
+import { redactAuditSummary } from '@/services/platformPolicy';
+import { useAuth } from '@/contexts/AuthContext';
+import { PERMISSIONS } from '@/utils/rbac';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { DataTable, type DataTableColumn } from '@/components/ui/DataTable';
+import { Button } from '@/components/ui/Button';
 import { SearchFilterBar } from '@/components/shared/SearchFilterBar';
-import type { AuditEntry } from '@/types/models';
+import { PaginationBar } from '@/components/shared/PaginationBar';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/shared/AsyncStateBanner';
+import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
+import type { AuditEntryResponse, AuditLogSource } from '@/types/platformApi';
+
+const PAGE_SIZE = 20;
+
+const ENTITY_TYPE_OPTIONS = [
+  { label: 'All Entity Types', value: '' },
+  { label: 'Examination', value: 'examination' },
+  { label: 'Notification', value: 'notification' },
+  { label: 'Category', value: 'category' },
+  { label: 'Recruiting Body', value: 'recruiting_body' },
+  { label: 'Syllabus', value: 'syllabus' },
+  { label: 'Study Resource', value: 'study_resource' },
+  { label: 'Roadmap', value: 'preparation_roadmap' },
+  { label: 'Strategy', value: 'preparation_strategy' },
+  { label: 'Current Affairs', value: 'current_affairs' },
+  { label: 'Mock Test', value: 'mock_test' },
+  { label: 'Question Bank', value: 'question' },
+  { label: 'PDF Import', value: 'pdf_import_job' },
+  { label: 'SEO Metadata', value: 'seo_metadata' },
+  { label: 'Ad Placement', value: 'advertisement_placement' },
+  { label: 'Website Settings', value: 'website_settings' },
+  { label: 'Contact Enquiry', value: 'contact_enquiry' },
+  { label: 'Admin User', value: 'admin_user' },
+];
 
 export default function AuditLogsPage() {
-  const { state } = useExamThalaStore();
-  const [query, setQuery] = useState('');
-  const [entityFilter, setEntityFilter] = useState('all');
+  const { hasPermission } = useAuth();
+  const canReadLogs = hasPermission(PERMISSIONS.AUDIT_LOGS_READ);
 
-  const entityTypes = useMemo(
-    () => Array.from(new Set(state.auditLogs.map((a) => a.entityType))),
-    [state.auditLogs]
+  const [source, setSource] = useState<AuditLogSource>('all');
+  const [entityType, setEntityType] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+
+  const {
+    data: auditPage,
+    isLoading,
+    error,
+    reload,
+  } = useAsyncResource(
+    (signal) =>
+      platformApi.listAdminAuditLogs(
+        {
+          source,
+          entityType: entityType || undefined,
+          q: query.trim() || undefined,
+          page,
+          size: PAGE_SIZE,
+        },
+        { signal }
+      ),
+    [source, entityType, query, page],
+    { enabled: canReadLogs }
   );
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return state.auditLogs.filter((a) => {
-      if (entityFilter !== 'all' && a.entityType !== entityFilter) return false;
-      if (q) {
-        return (
-          a.action.toLowerCase().includes(q) ||
-          a.entityTitle.toLowerCase().includes(q) ||
-          a.summary.toLowerCase().includes(q) ||
-          a.actorName.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [state.auditLogs, query, entityFilter]);
+  if (!canReadLogs) {
+    return (
+      <AdminAccessDenied
+        title="Audit Log Access Restricted (403)"
+        message="Reading append-only editorial and security audit logs requires the audit_logs:read permission."
+        requiredPermissions={[PERMISSIONS.AUDIT_LOGS_READ]}
+      />
+    );
+  }
 
-  const columns: DataTableColumn<AuditEntry>[] = [
+  const entries = auditPage?.content ?? [];
+
+  const columns: DataTableColumn<AuditEntryResponse>[] = [
     {
       accessorKey: 'timestamp',
       header: 'Timestamp',
@@ -72,7 +123,7 @@ export default function AuditLogsPage() {
       header: 'Summary',
       cell: ({ row }) => (
         <span className="text-xs text-on-surface-variant">
-          {row.original.summary}
+          {redactAuditSummary(row.original.summary)}
         </span>
       ),
     },
@@ -83,40 +134,89 @@ export default function AuditLogsPage() {
       <div className="rounded-xl border border-info/40 bg-info-container/40 p-4 text-xs text-on-surface flex items-start gap-2.5">
         <Info className="h-4 w-4 shrink-0 text-info mt-0.5" />
         <span>
-          <strong>Read-Only Session Audit Trail:</strong> Initial entries are illustrative examples; every editorial update, publication, and setting change you perform in this session is appended here automatically.
+          <strong>Read-Only Append-Only Audit Trail:</strong> Unified editorial and security events streamed directly from the backend. Sensitive passwords, tokens, invitation credentials, and secrets are automatically redacted.
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
-        <History className="h-5 w-5 text-primary" />
-        <h2 className="font-headline text-xl font-bold text-on-surface">
-          Audit Log Entries ({filtered.length})
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <History className="h-5 w-5 text-primary" />
+          <h2 className="font-headline text-xl font-bold text-on-surface">
+            Audit Log Entries ({auditPage?.totalElements ?? 0})
+          </h2>
+        </div>
+        <Button variant="outline" size="sm" onClick={reload} disabled={isLoading}>
+          <RefreshCw className="h-3.5 w-3.5" />
+          Refresh
+        </Button>
       </div>
 
       <SearchFilterBar
         searchQuery={query}
-        onSearchChange={setQuery}
-        searchPlaceholder="Search by actor, action, or entity..."
+        onSearchChange={(v) => {
+          setQuery(v);
+          setPage(0);
+        }}
+        searchPlaceholder="Search by actor, action, entity, or summary..."
         onReset={() => {
           setQuery('');
-          setEntityFilter('all');
+          setSource('all');
+          setEntityType('');
+          setPage(0);
         }}
         filters={[
           {
-            id: 'entity',
-            label: 'Entity Type',
-            value: entityFilter,
-            onChange: setEntityFilter,
+            id: 'audit-source',
+            label: 'Log Source',
+            value: source,
+            onChange: (v) => {
+              setSource((v as AuditLogSource) || 'all');
+              setPage(0);
+            },
             options: [
-              { label: 'All Entity Types', value: 'all' },
-              ...entityTypes.map((t) => ({ label: t, value: t })),
+              { label: 'All Events', value: 'all' },
+              { label: 'Editorial Events', value: 'editorial' },
+              { label: 'Security Events', value: 'security' },
             ],
+          },
+          {
+            id: 'audit-entity',
+            label: 'Entity Type',
+            value: entityType,
+            onChange: (v) => {
+              setEntityType(v);
+              setPage(0);
+            },
+            options: ENTITY_TYPE_OPTIONS,
           },
         ]}
       />
 
-      <DataTable data={filtered} columns={columns} pageSize={10} />
+      {error && (
+        <ErrorState error={error} title="Unable to load audit logs" onRetry={reload} />
+      )}
+
+      {isLoading ? (
+        <LoadingState message="Loading audit log entries..." />
+      ) : !error && entries.length === 0 ? (
+        <EmptyState
+          title="No audit log entries match your filters"
+          description="Try broadening your search query, log source, or entity type."
+        />
+      ) : (
+        <DataTable data={entries} columns={columns} pageSize={PAGE_SIZE} />
+      )}
+
+      {auditPage && (
+        <PaginationBar
+          page={auditPage.page}
+          size={auditPage.size}
+          totalElements={auditPage.totalElements}
+          totalPages={auditPage.totalPages}
+          onPageChange={setPage}
+          disabled={isLoading}
+        />
+      )}
     </div>
   );
 }

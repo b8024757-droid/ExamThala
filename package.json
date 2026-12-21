@@ -8,7 +8,8 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/phase7a.test.ts tests/phase7b.test.ts tests/phase7c.test.ts tests/phase7d.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",
@@ -31,5 +32,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

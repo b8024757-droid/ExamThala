@@ -9,26 +9,37 @@ import {
   Eraser,
   Grid,
   Languages,
+  Loader2,
+  RefreshCw,
   Send,
-  WifiOff,
   X,
 } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { publicCbtApi } from '@/services/publicCbtApi';
+import { getAttemptSession, saveAttemptSession } from '@/services/attemptCredentialStore';
+import {
+  computeRemainingSecondsFromDeadline,
+  formatDurationClock,
+  orderQuestionOptions,
+  type NormalizedPublicMockTest,
+  type NormalizedPublicQuestion,
+} from '@/services/cbtMappers';
+import { createResponseSyncQueue } from '@/services/responseSyncQueue';
+import { ApiError } from '@/services/apiClient';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Select } from '@/components/ui/Input';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { formatDurationSeconds } from '@/utils/format';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
 import type {
-  AttemptResponse,
-  LanguageSupport,
-  PublicQuestionPayload,
-  QuestionVisitStatus,
-} from '@/types/models';
+  AttemptMode,
+  AttemptResponseDto,
+  QuestionLanguage,
+  QuestionNavStatus,
+  TestAttemptDto,
+} from '@/types/cbtApi';
 
 const STATUS_STYLES: Record<
-  QuestionVisitStatus,
+  QuestionNavStatus,
   { label: string; badgeClass: string }
 > = {
   not_visited: {
@@ -54,7 +65,7 @@ const STATUS_STYLES: Record<
 };
 
 interface AttemptTimerProps {
-  mode: 'timed' | 'untimed';
+  mode: AttemptMode;
   startedAt: string;
   deadlineAt: string | null;
   submittedAt: string | null;
@@ -79,16 +90,15 @@ const AttemptTimer = React.memo(function AttemptTimer({
     const tick = () => {
       const now = Date.now();
       if (mode === 'timed' && deadlineAt) {
-        const deadlineMs = new Date(deadlineAt).getTime();
-        const remaining = Math.max(0, Math.floor((deadlineMs - now) / 1000));
+        const remaining = computeRemainingSecondsFromDeadline(deadlineAt, now) ?? 0;
         setSeconds(remaining);
         if (remaining <= 0 && !firedRef.current) {
           firedRef.current = true;
           onTimeoutRef.current();
         }
       } else {
-        const startedMs = new Date(startedAt).getTime();
-        setSeconds(Math.max(0, Math.floor((now - startedMs) / 1000)));
+        const startedMs = Date.parse(startedAt);
+        setSeconds(Number.isFinite(startedMs) ? Math.max(0, Math.floor((now - startedMs) / 1000)) : 0);
       }
     };
 
@@ -109,19 +119,20 @@ const AttemptTimer = React.memo(function AttemptTimer({
       <Clock className="h-4 w-4 text-primary" />
       <span>
         {mode === 'timed' ? 'Remaining: ' : 'Elapsed: '}
-        {formatDurationSeconds(seconds)}
+        {formatDurationClock(seconds)}
       </span>
     </div>
   );
 });
 
 interface QuestionPalettePanelProps {
-  questions: PublicQuestionPayload[];
-  responses: Record<string, AttemptResponse>;
+  questions: NormalizedPublicQuestion[];
+  responses: Record<string, AttemptResponseDto>;
   currentIdx: number;
-  counts: Record<QuestionVisitStatus, number>;
+  counts: Record<QuestionNavStatus, number>;
   onSelectQuestion: (idx: number) => void;
   onOpenSubmit: () => void;
+  submitting: boolean;
 }
 
 const QuestionPalettePanel = React.memo(function QuestionPalettePanel({
@@ -131,11 +142,12 @@ const QuestionPalettePanel = React.memo(function QuestionPalettePanel({
   counts,
   onSelectQuestion,
   onOpenSubmit,
+  submitting,
 }: QuestionPalettePanelProps) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-2 text-[11px]">
-        {(Object.keys(STATUS_STYLES) as QuestionVisitStatus[]).map((statusKey) => (
+        {(Object.keys(STATUS_STYLES) as QuestionNavStatus[]).map((statusKey) => (
           <div
             key={statusKey}
             className="flex items-center gap-2 rounded-lg bg-surface-container-low px-2.5 py-1.5"
@@ -159,7 +171,7 @@ const QuestionPalettePanel = React.memo(function QuestionPalettePanel({
         <div className="grid grid-cols-5 gap-2">
           {questions.map((q, idx) => {
             const resp = responses[q.id];
-            const st = resp?.status || 'not_visited';
+            const st: QuestionNavStatus = resp?.status || 'not_visited';
             const isCurrent = idx === currentIdx;
             return (
               <button
@@ -178,9 +190,9 @@ const QuestionPalettePanel = React.memo(function QuestionPalettePanel({
         </div>
       </div>
 
-      <Button className="w-full" onClick={onOpenSubmit}>
-        <Send className="h-4 w-4" />
-        <span>Submit Examination</span>
+      <Button className="w-full" onClick={onOpenSubmit} disabled={submitting}>
+        {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        <span>{submitting ? 'Submitting...' : 'Submit Examination'}</span>
       </Button>
     </div>
   );
@@ -190,74 +202,279 @@ export default function MockTestAttemptPage() {
   const { slug = '' } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { state, publicAdapter } = useExamThalaStore();
 
   const attemptId = searchParams.get('attemptId') || '';
-  const attempt = attemptId ? state.attempts[attemptId] : undefined;
-  const test = publicAdapter.getPublishedMockTestBySlug(slug);
-  const version = test?.versions.find((v) => v.id === attempt?.testVersionId);
+  const session = useMemo(() => getAttemptSession(attemptId), [attemptId]);
+  const attemptToken = session?.attemptToken ?? '';
+
+  const [loading, setLoading] = useState(Boolean(attemptId && attemptToken));
+  const [loadError, setLoadError] = useState<ApiError | Error | null>(null);
+  const [attempt, setAttempt] = useState<TestAttemptDto | null>(null);
+  const [test, setTest] = useState<NormalizedPublicMockTest | null>(null);
+  const [questions, setQuestions] = useState<NormalizedPublicQuestion[]>([]);
+
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [viewLang, setViewLang] = useState<QuestionLanguage>('bilingual');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [exitModalOpen, setExitModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const [syncState, setSyncState] = useState<{
+    pendingCount: number;
+    failedQuestionIds: string[];
+    lastError: string | null;
+  }>({ pendingCount: 0, failedQuestionIds: [], lastError: null });
+
+  const submittedRef = useRef(false);
+  const visitedSetRef = useRef<Set<string>>(new Set());
+  const responsesRef = useRef<Record<string, AttemptResponseDto>>({});
+  const questionEnteredAtRef = useRef<number>(Date.now());
 
   usePageSeo({
     title: test ? `${test.title} — Live Attempt | ExamThala` : 'Attempt | ExamThala',
     noIndex: true,
   });
 
-  const questions = useMemo(
-    () => (attemptId ? publicAdapter.getAttemptPublicQuestions(attemptId) : []),
-    [attemptId, publicAdapter]
-  );
+  const navigateToResult = useCallback(() => {
+    navigate(
+      `/mock-tests/${slug}/results?attemptId=${encodeURIComponent(attemptId)}`,
+      { replace: true }
+    );
+  }, [navigate, slug, attemptId]);
 
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [viewLang, setViewLang] = useState<LanguageSupport>(
-    attempt?.language || 'bilingual'
-  );
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [submitModalOpen, setSubmitModalOpen] = useState(false);
-  const [exitModalOpen, setExitModalOpen] = useState(false);
-  const [networkInterrupted, setNetworkInterrupted] = useState(false);
+  const recoverAlreadySubmittedResult = useCallback(async () => {
+    if (!attemptId || !attemptToken) return;
+    try {
+      await publicCbtApi.getResult(attemptId, attemptToken);
+      navigateToResult();
+    } catch (err) {
+      setSubmitError(
+        err instanceof ApiError
+          ? `${err.message}${err.correlationId ? ` (Ref: ${err.correlationId})` : ''}`
+          : 'This attempt appears finalized, but results could not be retrieved right now.'
+      );
+      submittedRef.current = false;
+      setSubmitting(false);
+    }
+  }, [attemptId, attemptToken, navigateToResult]);
 
-  const submittedRef = useRef(false);
+  // Load or resume attempt strictly from server using X-Attempt-Token.
+  const loadAttempt = useCallback(async (signal?: AbortSignal) => {
+    if (!attemptId || !attemptToken) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const resumed = await publicCbtApi.resumeAttempt(attemptId, attemptToken, signal);
+      if (signal?.aborted) return;
 
-  const currentQuestion = questions[currentIdx];
-  const currentResponse = currentQuestion
-    ? attempt?.responses[currentQuestion.id]
-    : undefined;
+      if (resumed.attempt.submittedAt) {
+        navigateToResult();
+        return;
+      }
+
+      saveAttemptSession({
+        attemptId: resumed.attempt.id,
+        mockTestId: resumed.attempt.mockTestId,
+        slug: resumed.test.slug || slug,
+        attemptToken,
+        mode: resumed.attempt.mode,
+        deadlineAt: resumed.attempt.deadlineAt ?? null,
+      });
+
+      setAttempt(resumed.attempt);
+      setTest(resumed.test);
+      setQuestions(resumed.questions);
+      setViewLang(resumed.attempt.language || 'bilingual');
+      responsesRef.current = resumed.attempt.responses ?? {};
+
+      // Mark any already-visited questions so we don't spam POST /visit.
+      visitedSetRef.current = new Set(
+        Object.entries(resumed.attempt.responses ?? {})
+          .filter(([, r]) => r.status !== 'not_visited')
+          .map(([qId]) => qId)
+      );
+      questionEnteredAtRef.current = Date.now();
+    } catch (err) {
+      if (signal?.aborted) return;
+      setLoadError(
+        err instanceof Error ? err : new Error('Unable to load CBT attempt.')
+      );
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [attemptId, attemptToken, navigateToResult, slug]);
 
   useEffect(() => {
-    if (attemptId && currentQuestion) {
-      publicAdapter.markQuestionVisited(attemptId, currentQuestion.id);
+    const controller = new AbortController();
+    void loadAttempt(controller.signal);
+    return () => controller.abort();
+  }, [loadAttempt]);
+
+  // Per-question sequenced response sync queue (stale-response safe).
+  const syncQueue = useMemo(() => {
+    if (!attemptId || !attemptToken) return null;
+    return createResponseSyncQueue(
+      (qId, payload) => publicCbtApi.saveResponse(attemptId, qId, attemptToken, payload),
+      (err) => err instanceof ApiError && err.status === 409,
+      {
+        onStatusChange: (next) => setSyncState(next),
+        onAttemptLocked: () => {
+          if (!submittedRef.current) {
+            submittedRef.current = true;
+            void recoverAlreadySubmittedResult();
+          }
+        },
+      }
+    );
+  }, [attemptId, attemptToken, recoverAlreadySubmittedResult]);
+
+  useEffect(() => {
+    return () => {
+      syncQueue?.dispose();
+    };
+  }, [syncQueue]);
+
+  const currentQuestion = questions[currentIdx];
+  const currentResponse = currentQuestion ? attempt?.responses[currentQuestion.id] : undefined;
+
+  // Ordered options strictly following server-provided optionOrder.
+  const orderedOptions = useMemo(() => {
+    if (!currentQuestion) return [];
+    return orderQuestionOptions(currentQuestion, attempt, currentQuestion.id);
+  }, [currentQuestion, attempt]);
+
+  // Track question visits on the server when moving to an unvisited question.
+  useEffect(() => {
+    if (!attempt || !currentQuestion || !attemptToken) return;
+    questionEnteredAtRef.current = Date.now();
+    if (visitedSetRef.current.has(currentQuestion.id)) return;
+    visitedSetRef.current.add(currentQuestion.id);
+
+    setAttempt((prev) => {
+      if (!prev) return prev;
+      const existing = prev.responses[currentQuestion.id];
+      if (existing && existing.status !== 'not_visited') return prev;
+      const updated: AttemptResponseDto = {
+        questionId: currentQuestion.id,
+        selectedOptionId: existing?.selectedOptionId ?? null,
+        status: 'not_answered',
+        timeSpentSeconds: existing?.timeSpentSeconds ?? 0,
+        optionOrder: existing?.optionOrder ?? currentQuestion.options.map((o) => o.id),
+        updatedAt: new Date().toISOString(),
+      };
+      const nextResponses = { ...prev.responses, [currentQuestion.id]: updated };
+      responsesRef.current = nextResponses;
+      return { ...prev, responses: nextResponses };
+    });
+
+    void publicCbtApi
+      .markQuestionVisited(attempt.id, currentQuestion.id, attemptToken)
+      .catch(() => {
+        // Non-blocking visit ping; retry not forced unless learner saves a response.
+        visitedSetRef.current.delete(currentQuestion.id);
+      });
+  }, [attempt?.id, currentQuestion?.id, attemptToken]);
+
+  const computeTimeSpentSeconds = useCallback(
+    (qId: string): number => {
+      const existing = responsesRef.current[qId]?.timeSpentSeconds ?? 0;
+      const delta = Math.max(0, Math.floor((Date.now() - questionEnteredAtRef.current) / 1000));
+      questionEnteredAtRef.current = Date.now();
+      return existing + delta;
+    },
+    []
+  );
+
+  const persistResponse = useCallback(
+    (questionId: string, selectedOptionId: string | null, status: QuestionNavStatus) => {
+      if (!syncQueue || !attempt) return;
+      const timeSpentSeconds = computeTimeSpentSeconds(questionId);
+      const existing = responsesRef.current[questionId];
+      const updated: AttemptResponseDto = {
+        questionId,
+        selectedOptionId,
+        status,
+        timeSpentSeconds,
+        optionOrder: existing?.optionOrder ?? [],
+        updatedAt: new Date().toISOString(),
+      };
+      responsesRef.current = { ...responsesRef.current, [questionId]: updated };
+      setAttempt((prev) =>
+        prev ? { ...prev, responses: { ...prev.responses, [questionId]: updated } } : prev
+      );
+      syncQueue.enqueue(questionId, { selectedOptionId, status, timeSpentSeconds });
+    },
+    [attempt, computeTimeSpentSeconds, syncQueue]
+  );
+
+  const handleRetryFailedSaves = useCallback(() => {
+    if (!syncQueue || syncState.failedQuestionIds.length === 0) return;
+    for (const qId of syncState.failedQuestionIds) {
+      const r = responsesRef.current[qId];
+      if (!r) continue;
+      syncQueue.enqueue(qId, {
+        selectedOptionId: r.selectedOptionId ?? null,
+        status: r.status,
+        timeSpentSeconds: r.timeSpentSeconds,
+      });
     }
-  }, [attemptId, currentQuestion, publicAdapter]);
+  }, [syncQueue, syncState.failedQuestionIds]);
 
   const handleFinalizeSubmission = useCallback(
-    (reason: 'manual' | 'timeout') => {
-      if (!attemptId || submittedRef.current) return;
+    async (reason: 'user_submitted' | 'timeout') => {
+      if (!attemptId || !attemptToken || submittedRef.current) return;
       submittedRef.current = true;
-      const result = publicAdapter.submitAttempt(attemptId, reason);
-      if (result) {
-        navigate(
-          `/mock-tests/${slug}/results?attemptId=${encodeURIComponent(attemptId)}`,
-          { replace: true }
+      setSubmitting(true);
+      setSubmitError(null);
+
+      try {
+        if (syncQueue) {
+          await syncQueue.flushAll();
+        }
+        await publicCbtApi.submitAttempt(attemptId, attemptToken, { reason });
+        navigateToResult();
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          // Server already finalized this attempt (e.g., timeout or double click in another tab).
+          await recoverAlreadySubmittedResult();
+          return;
+        }
+        submittedRef.current = false;
+        setSubmitting(false);
+        setSubmitError(
+          err instanceof ApiError
+            ? `${err.message}${err.correlationId ? ` (Ref: ${err.correlationId})` : ''}`
+            : 'Unable to submit your attempt. Your responses remain in this tab — please try again.'
         );
       }
     },
-    [attemptId, navigate, publicAdapter, slug]
+    [attemptId, attemptToken, navigateToResult, recoverAlreadySubmittedResult, syncQueue]
   );
 
   const handleTimeout = useCallback(() => {
-    handleFinalizeSubmission('timeout');
+    void handleFinalizeSubmission('timeout');
   }, [handleFinalizeSubmission]);
 
   const counts = useMemo(() => {
-    if (!attempt) return {} as Record<QuestionVisitStatus, number>;
-    return Object.values(attempt.responses).reduce(
-      (acc, r) => {
-        acc[r.status] = (acc[r.status] || 0) + 1;
-        return acc;
-      },
-      {} as Record<QuestionVisitStatus, number>
-    );
-  }, [attempt]);
+    const acc: Record<QuestionNavStatus, number> = {
+      not_visited: 0,
+      not_answered: 0,
+      answered: 0,
+      marked_for_review: 0,
+      answered_and_marked: 0,
+    };
+    if (!attempt) return acc;
+    for (const q of questions) {
+      const st = attempt.responses[q.id]?.status || 'not_visited';
+      acc[st] = (acc[st] || 0) + 1;
+    }
+    return acc;
+  }, [attempt, questions]);
 
   const handleSelectQuestion = useCallback((idx: number) => {
     setCurrentIdx(idx);
@@ -265,10 +482,52 @@ export default function MockTestAttemptPage() {
   }, []);
 
   const handleOpenSubmitModal = useCallback(() => {
+    setSubmitError(null);
     setSubmitModalOpen(true);
   }, []);
 
-  if (!attempt || !test || !version || questions.length === 0) {
+  if (!attemptId || !attemptToken) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <EmptyState
+          title="Attempt session credential not found"
+          description="Anonymous CBT attempts are scoped to this browser tab's session storage. Please start a fresh attempt from the Mock Test Instructions page."
+          action={
+            <Link to={`/mock-tests/${slug}`}>
+              <Button>Go to Mock Test Instructions</Button>
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <LoadingState message="Resuming your CBT attempt from server..." />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 space-y-4">
+        <ErrorState
+          error={loadError}
+          title="Unable to load CBT attempt"
+          onRetry={() => void loadAttempt()}
+        />
+        <div className="text-center">
+          <Link to={`/mock-tests/${slug}`}>
+            <Button variant="outline">Back to Instructions</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!attempt || !test || questions.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
         <EmptyState
@@ -287,35 +546,24 @@ export default function MockTestAttemptPage() {
   const selectOption = (optionId: string) => {
     if (!currentQuestion) return;
     const prevStatus = currentResponse?.status;
-    const nextStatus: QuestionVisitStatus =
+    const nextStatus: QuestionNavStatus =
       prevStatus === 'marked_for_review' || prevStatus === 'answered_and_marked'
         ? 'answered_and_marked'
         : 'answered';
-    publicAdapter.saveAttemptResponse(
-      attempt.id,
-      currentQuestion.id,
-      optionId,
-      nextStatus
-    );
+    persistResponse(currentQuestion.id, optionId, nextStatus);
   };
 
   const handleClearResponse = () => {
     if (!currentQuestion) return;
-    publicAdapter.saveAttemptResponse(
-      attempt.id,
-      currentQuestion.id,
-      null,
-      'not_answered'
-    );
+    persistResponse(currentQuestion.id, null, 'not_answered');
   };
 
   const handleMarkForReviewAndNext = () => {
     if (!currentQuestion) return;
     const hasAnswer = Boolean(currentResponse?.selectedOptionId);
-    publicAdapter.saveAttemptResponse(
-      attempt.id,
+    persistResponse(
       currentQuestion.id,
-      currentResponse?.selectedOptionId || null,
+      currentResponse?.selectedOptionId ?? null,
       hasAnswer ? 'answered_and_marked' : 'marked_for_review'
     );
     if (currentIdx < questions.length - 1) {
@@ -326,14 +574,13 @@ export default function MockTestAttemptPage() {
   const handleSaveAndNext = () => {
     if (!currentQuestion) return;
     const hasAnswer = Boolean(currentResponse?.selectedOptionId);
-    if (!hasAnswer) {
-      publicAdapter.saveAttemptResponse(
-        attempt.id,
-        currentQuestion.id,
-        null,
-        'not_answered'
-      );
-    }
+    const prevStatus = currentResponse?.status;
+    const nextStatus: QuestionNavStatus = hasAnswer
+      ? prevStatus === 'answered_and_marked'
+        ? 'answered_and_marked'
+        : 'answered'
+      : 'not_answered';
+    persistResponse(currentQuestion.id, currentResponse?.selectedOptionId ?? null, nextStatus);
     if (currentIdx < questions.length - 1) {
       setCurrentIdx((i) => i + 1);
     }
@@ -343,6 +590,8 @@ export default function MockTestAttemptPage() {
     const idx = questions.findIndex((q) => q.sectionId === sectionId);
     if (idx >= 0) setCurrentIdx(idx);
   };
+
+  const hasSyncErrors = syncState.failedQuestionIds.length > 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-on-surface">
@@ -363,8 +612,8 @@ export default function MockTestAttemptPage() {
             <AttemptTimer
               mode={attempt.mode}
               startedAt={attempt.startedAt}
-              deadlineAt={attempt.deadlineAt}
-              submittedAt={attempt.submittedAt}
+              deadlineAt={attempt.deadlineAt ?? null}
+              submittedAt={attempt.submittedAt ?? null}
               onTimeout={handleTimeout}
             />
 
@@ -373,7 +622,7 @@ export default function MockTestAttemptPage() {
               <Select
                 aria-label="Question display language"
                 value={viewLang}
-                onChange={(e) => setViewLang(e.target.value as LanguageSupport)}
+                onChange={(e) => setViewLang(e.target.value as QuestionLanguage)}
                 className="h-9 w-32 sm:w-36 text-xs"
               >
                 <option value="bilingual">EN + Tamil</option>
@@ -381,18 +630,6 @@ export default function MockTestAttemptPage() {
                 <option value="ta">Tamil Focus</option>
               </Select>
             </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setNetworkInterrupted((v) => !v)}
-              title="Test connection recovery UI"
-            >
-              <WifiOff className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">
-                {networkInterrupted ? 'Restore Connection' : 'Simulate Sync Issue'}
-              </span>
-            </Button>
 
             <Button
               variant="outline"
@@ -412,8 +649,8 @@ export default function MockTestAttemptPage() {
               Exit
             </Button>
 
-            <Button size="sm" onClick={() => setSubmitModalOpen(true)}>
-              Submit
+            <Button size="sm" onClick={handleOpenSubmitModal} disabled={submitting}>
+              {submitting ? 'Submitting...' : 'Submit'}
             </Button>
           </div>
         </div>
@@ -424,7 +661,7 @@ export default function MockTestAttemptPage() {
             <span className="text-[11px] font-semibold uppercase tracking-wider text-outline shrink-0">
               Sections:
             </span>
-            {version.sections.map((sec) => {
+            {test.sections.map((sec) => {
               const active = currentQuestion?.sectionId === sec.id;
               return (
                 <button
@@ -437,7 +674,7 @@ export default function MockTestAttemptPage() {
                       : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  {sec.title} ({sec.questionIds.length})
+                  {sec.title} ({sec.questionCount})
                 </button>
               );
             })}
@@ -445,9 +682,22 @@ export default function MockTestAttemptPage() {
         </div>
       </header>
 
-      {networkInterrupted && (
-        <div className="border-b border-warning/40 bg-warning-container px-4 py-2.5 text-center text-xs font-medium text-on-warning-container">
-          Simulated connection interruption active: your responses remain safely buffered in memory. Click &quot;Restore Connection&quot; before final submission or retry now.
+      {hasSyncErrors && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-center gap-3 border-b border-error/40 bg-error-container/80 px-4 py-2.5 text-center text-xs font-medium text-on-error-container"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>
+              Could not sync {syncState.failedQuestionIds.length} response(s) to the server:{' '}
+              {syncState.lastError || 'Network error'}. Your selections remain visible here until retried.
+            </span>
+          </span>
+          <Button size="sm" variant="outline" onClick={handleRetryFailedSaves}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Retry Sync</span>
+          </Button>
         </div>
       )}
 
@@ -462,13 +712,14 @@ export default function MockTestAttemptPage() {
                     Question {currentIdx + 1} of {questions.length}
                   </span>
                   <span className="text-xs font-medium text-on-surface-variant">
-                    {currentQuestion.subject} • {currentQuestion.topic}
+                    {currentQuestion.subject}
+                    {currentQuestion.topic ? ` • ${currentQuestion.topic}` : ''}
                   </span>
                 </div>
                 <span className="text-xs font-semibold text-primary tabular-nums">
-                  +{version.marksPerCorrect} /{' '}
-                  {version.negativeMarkPerWrong > 0
-                    ? `-${version.negativeMarkPerWrong}`
+                  +{currentQuestion.marks} /{' '}
+                  {currentQuestion.negativeMarks > 0
+                    ? `-${currentQuestion.negativeMarks}`
                     : '0'}
                 </span>
               </div>
@@ -522,7 +773,7 @@ export default function MockTestAttemptPage() {
                       </table>
                     </div>
                   ) : (
-                    <p className="text-on-surface-variant">
+                    <p className="text-on-surface-variant whitespace-pre-wrap">
                       {currentQuestion.media.content}
                     </p>
                   )}
@@ -530,7 +781,7 @@ export default function MockTestAttemptPage() {
               )}
 
               <div className="space-y-3" role="radiogroup" aria-label="Answer options">
-                {currentQuestion.options.map((opt) => {
+                {orderedOptions.map((opt) => {
                   const selected = currentResponse?.selectedOptionId === opt.id;
                   return (
                     <button
@@ -620,6 +871,7 @@ export default function MockTestAttemptPage() {
               counts={counts}
               onSelectQuestion={handleSelectQuestion}
               onOpenSubmit={handleOpenSubmitModal}
+              submitting={submitting}
             />
           </div>
         </aside>
@@ -651,6 +903,7 @@ export default function MockTestAttemptPage() {
               counts={counts}
               onSelectQuestion={handleSelectQuestion}
               onOpenSubmit={handleOpenSubmitModal}
+              submitting={submitting}
             />
           </div>
         </div>
@@ -659,9 +912,9 @@ export default function MockTestAttemptPage() {
       {/* Submit Summary Modal (NO ads!) */}
       <Dialog
         open={submitModalOpen}
-        onClose={() => setSubmitModalOpen(false)}
+        onClose={() => !submitting && setSubmitModalOpen(false)}
         title="Confirm Final Submission"
-        description="Review your attempt summary before grading."
+        description="Review your attempt summary before authoritative server grading."
       >
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 text-xs">
@@ -691,21 +944,44 @@ export default function MockTestAttemptPage() {
             </div>
           </div>
 
-          {networkInterrupted && (
-            <div className="flex items-start gap-2 rounded-lg border border-warning bg-warning-container p-3 text-xs text-on-warning-container">
+          {hasSyncErrors && (
+            <div className="flex items-start gap-2 rounded-lg border border-error/50 bg-error-container/70 p-3 text-xs text-on-error-container">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
-                Simulated network sync warning is enabled — submission will still proceed locally using buffered responses.
+                {syncState.failedQuestionIds.length} response(s) failed to sync. Click &quot;Retry Sync&quot; before submitting to ensure your latest choices are saved on the server.
               </span>
             </div>
           )}
 
+          {submitError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-error/50 bg-error-container/70 p-3 text-xs text-on-error-container"
+            >
+              {submitError}
+            </div>
+          )}
+
           <div className="flex flex-wrap justify-end gap-3 pt-2">
-            <Button variant="outline" onClick={() => setSubmitModalOpen(false)}>
+            {hasSyncErrors && (
+              <Button variant="outline" onClick={handleRetryFailedSaves} disabled={submitting}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Retry Sync</span>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => setSubmitModalOpen(false)}
+              disabled={submitting}
+            >
               Continue Test
             </Button>
-            <Button onClick={() => handleFinalizeSubmission('manual')}>
-              Submit &amp; View Results
+            <Button
+              onClick={() => void handleFinalizeSubmission('user_submitted')}
+              disabled={submitting}
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{submitting ? 'Submitting...' : 'Submit & View Results'}</span>
             </Button>
           </div>
         </div>
@@ -719,7 +995,7 @@ export default function MockTestAttemptPage() {
         maxWidthClass="max-w-md"
       >
         <p className="text-sm text-on-surface-variant">
-          Returning to the instructions page will leave this unsubmitted attempt paused in this session. Would you like to exit or stay?
+          Returning to the instructions page leaves this attempt saved on the server in this browser tab&apos;s session. In timed mode, the server deadline keeps running.
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Button variant="outline" onClick={() => setExitModalOpen(false)}>

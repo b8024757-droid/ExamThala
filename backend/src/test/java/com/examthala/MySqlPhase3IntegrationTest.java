@@ -70,7 +70,7 @@ class MySqlPhase3IntegrationTest {
         exam.setShortCode("INT");
         exam.setCategory(category);
         exam.setRecruitingBody(body);
-        exam.setLevel("state");
+        exam.setLevel("graduate");
         exam.setSummary("Summary");
         exam.setEligibilitySummary("Degree");
         exam.setAgeLimitSummary("18-32");

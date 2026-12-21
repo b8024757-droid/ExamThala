@@ -1,15 +1,17 @@
-# Frontend Integration Plan (Phase 7 — Not Yet Started)
+# Frontend Integration Plan (Phase 7A Implemented — Phase 7B Pending)
 
-This plan prepares the React + TypeScript + Vite frontend to replace in-memory mock data with the completed ExamThala Spring Boot API **without** altering the 43 routes, visual design system, or reference files.
+This plan prepares the React + TypeScript + Vite frontend to replace in-memory mock data with the completed ExamThala Spring Boot API **without** altering the 43 routes (`/faq`, `/privacy-policy`, `/terms-and-disclaimer` preserved), visual design system, or reference files.
 
-## Step 1 — API Client & Auth Session Plumbing
-- Add `VITE_API_BASE_URL` in frontend `.env.example` (default `http://localhost:8080/api/v1` in local dev, or Vite proxy `/api` → `http://localhost:8080`).
-- Build `src/services/apiClient.ts`:
-  - Attaches `Authorization: Bearer <accessToken>` kept in memory (never `localStorage`).
-  - Fetches CSRF cookie once via `GET /api/v1/auth/csrf` and attaches `X-XSRF-TOKEN` on cookie-authenticated auth endpoints (`POST /auth/refresh`, `POST /auth/logout`).
-  - Sends `credentials: 'include'` only on auth cookie routes.
-  - Handles single-flight silent token refresh on `401`, avoiding refresh loops.
-  - Parses `ApiErrorResponse` (`message`, `code`, `fieldErrors`, `correlationId`).
+## Step 1 — API Client, Auth Session & Staff RBAC (Phase 7A)
+- Add `VITE_API_BASE_URL` (default empty → same-origin `/api/v1`) and `VITE_API_PROXY_TARGET` (dev proxy `/api` → `http://localhost:8080`) in `.env.example`.
+- Build `src/services/apiClient.ts` and `src/services/authSession.ts`:
+  - Attaches `Authorization: Bearer <accessToken>` kept strictly in memory (never `localStorage` or `sessionStorage`).
+  - Fetches CSRF token from the JSON body of `GET /api/v1/auth/csrf` and attaches `X-XSRF-TOKEN` on cookie-authenticated auth endpoints (`POST /auth/refresh`, `POST /auth/logout`).
+  - Sends `credentials: 'include'` on cookie-authenticated auth endpoints.
+  - Handles single-flight silent token refresh on `401`, cross-tab coordination (`BroadcastChannel` + `navigator.locks`), and strict loop protection.
+  - Parses `ApiErrorResponse` (`message`, `code`, `fieldErrors`, `correlationId`) and handles empty `204` responses, `AbortSignal`, network errors, and `401`/`403`/`404`/`409`/`429`.
+  - Connects `/admin/login` (with inline invitation acceptance), `/admin/users` (staff directory, manual out-of-band invites, role/status updates, Super Admin role permissions), and public bootstrap (`GET /api/v1/public/bootstrap`).
+  - Production deployments must use same-site cookies or a same-origin reverse proxy for `SameSite=Lax` refresh cookies.
 
 ## Step 2 — Replace `publicAdapter` & `adminAdapter` in `ExamThalaStore`
 - Keep existing route URLs and UI components intact; swap store read/write handlers to call backend REST endpoints per `backend/docs/FINAL_API_CONTRACT.md`.

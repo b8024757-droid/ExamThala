@@ -1,0 +1,493 @@
+name: ExamThala Full-Stack Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: examthala-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  JAVA_VERSION: '21'
+
+jobs:
+  frontend:
+    name: Frontend Test, Lint & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Run frontend unit and contract tests
+        run: |
+          mkdir -p reports/frontend
+          npm test 2>&1 | tee reports/frontend/npm-test.log
+
+      - name: Run TypeScript type check
+        run: npm run lint 2>&1 | tee reports/frontend/typecheck.log
+
+      - name: Build production frontend bundle
+        run: npm run build 2>&1 | tee reports/frontend/build.log
+
+      - name: Verify production bundle excludes backend, references, and secrets
+        run: |
+          test -d dist
+          test ! -d dist/backend
+          test ! -d dist/references
+          if grep -rnIE "localhost:8080|127\.0\.0\.1|JWT_SECRET|DB_PASSWORD|ca-pub-|adsbygoogle|BOOTSTRAP_ADMIN_PASSWORD" dist/; then
+            echo "::error::Forbidden reference or credential pattern detected in dist/ bundle."
+            exit 1
+          fi
+          echo "Bundle hygiene check passed." | tee reports/frontend/bundle-hygiene.log
+
+      - name: Upload sanitized frontend verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-verification-reports
+          if-no-files-found: ignore
+          retention-days: 14
+          path: reports/frontend/
+
+  backend-build-and-unit:
+    name: Backend Build & Unit/Security Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Ensure Maven Wrapper is executable
+        run: chmod +x mvnw
+
+      - name: Run Maven clean verify (unit & security tests, JAR packaging)
+        env:
+          RUN_MYSQL_INTEGRATION_TESTS: 'false'
+        run: ./mvnw -B clean verify
+
+      - name: Upload Spring Boot JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: examthala-backend-jar
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            backend/target/*.jar
+            !backend/target/*.jar.original
+
+      - name: Upload sanitized Surefire unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-unit-surefire-reports
+          if-no-files-found: ignore
+          retention-days: 14
+          path: backend/target/surefire-reports/
+
+  mysql-integration-and-startup:
+    name: MySQL 8 Integration Tests & Live Startup Checks
+    needs: backend-build-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_only_password_temp
+          MYSQL_DATABASE: examthala_it
+          MYSQL_USER: examthala_ci
+          MYSQL_PASSWORD: ci_db_only_password_temp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_only_password_temp"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+        ports:
+          - 3306:3306
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Download packaged Spring Boot JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: examthala-backend-jar
+          path: ci-jar
+
+      - name: Prepare ephemeral secrets, isolated DBs, and storage directories
+        run: |
+          JWT_VAL="$(openssl rand -base64 48 | tr -d '\n')"
+          echo "::add-mask::${JWT_VAL}"
+          echo "JWT_SECRET=${JWT_VAL}" >> "$GITHUB_ENV"
+
+          PWD_VAL="CiTemp!$(openssl rand -hex 10)9Aa"
+          echo "::add-mask::${PWD_VAL}"
+          echo "TEST_BOOTSTRAP_PASSWORD=${PWD_VAL}" >> "$GITHUB_ENV"
+
+          command -v mysql >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends mysql-client)
+          mkdir -p /tmp/examthala-ci-pdf /tmp/examthala-ci-resources reports/mysql-startup
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci_root_only_password_temp -e "
+            ALTER DATABASE examthala_it CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+            CREATE DATABASE IF NOT EXISTS examthala_startup_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+            CREATE DATABASE IF NOT EXISTS examthala_startup_prod CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+            GRANT ALL PRIVILEGES ON examthala_startup_dev.* TO 'examthala_ci'@'%';
+            GRANT ALL PRIVILEGES ON examthala_startup_prod.* TO 'examthala_ci'@'%';
+            FLUSH PRIVILEGES;
+          "
+
+      - name: Run all 5 conditional MySQL 8 integration test classes
+        working-directory: backend
+        env:
+          RUN_MYSQL_INTEGRATION_TESTS: 'true'
+          SPRING_PROFILES_ACTIVE: dev
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_NAME: examthala_it
+          DB_USERNAME: examthala_ci
+          DB_PASSWORD: ci_db_only_password_temp
+          DB_SSL_MODE: DISABLED
+          PDF_STORAGE_BASE_DIR: /tmp/examthala-ci-pdf
+          STUDY_RESOURCE_STORAGE_BASE_DIR: /tmp/examthala-ci-resources
+          SEO_PRODUCTION_INDEXING_ENABLED: 'false'
+          ADSENSE_ENABLED: 'false'
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test -Dtest=MySqlAuthIntegrationTest,MySqlPhase3IntegrationTest,MySqlPhase4IntegrationTest,MySqlPhase5IntegrationTest,MySqlPhase6IntegrationTest
+
+      - name: Verify live JAR startup (dev profile — health, Swagger, public defaults, auth gate)
+        env:
+          SPRING_PROFILES_ACTIVE: dev
+          SERVER_PORT: '8080'
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_NAME: examthala_startup_dev
+          DB_USERNAME: examthala_ci
+          DB_PASSWORD: ci_db_only_password_temp
+          DB_SSL_MODE: DISABLED
+          CORS_ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
+          COOKIE_SECURE: 'false'
+          PDF_STORAGE_BASE_DIR: /tmp/examthala-ci-pdf
+          STUDY_RESOURCE_STORAGE_BASE_DIR: /tmp/examthala-ci-resources
+          BOOTSTRAP_SUPER_ADMIN_ENABLED: 'false'
+          SEO_PRODUCTION_INDEXING_ENABLED: 'false'
+          ADSENSE_ENABLED: 'false'
+        run: |
+          JAR_FILE="$(ls ci-jar/*.jar | head -n 1)"
+          java -jar "$JAR_FILE" > /tmp/backend-dev.log 2>&1 &
+          PID=$!
+          trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8080/api/v1/health | grep -q '"UP"'; then
+              echo "Dev API health UP on attempt $i" | tee -a reports/mysql-startup/startup-checks.log
+              break
+            fi
+            if ! kill -0 "$PID" 2>/dev/null; then
+              echo "::error::Dev backend process exited unexpectedly during startup."
+              tail -n 60 /tmp/backend-dev.log | sed -E 's/(password|secret|token)=[^ &]+/\1=[REDACTED]/gi'
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl -sf http://127.0.0.1:8080/api/v1/health | grep -q '"UP"'
+          curl -sf http://127.0.0.1:8080/actuator/health | grep -q '"UP"'
+          curl -sf -o /dev/null -w "dev_swagger_api_docs=%{http_code}\n" http://127.0.0.1:8080/v3/api-docs | tee -a reports/mysql-startup/startup-checks.log | grep -q '=200$'
+          curl -sf -o /dev/null -w "dev_public_bootstrap=%{http_code}\n" http://127.0.0.1:8080/api/v1/public/bootstrap | tee -a reports/mysql-startup/startup-checks.log | grep -q '=200$'
+          ADMIN_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/admin/users)"
+          echo "dev_unauth_admin_status=${ADMIN_CODE}" | tee -a reports/mysql-startup/startup-checks.log
+          test "$ADMIN_CODE" = "401" -o "$ADMIN_CODE" = "403"
+
+      - name: Verify live JAR startup (prod profile defaults — Swagger disabled, auth gate enforced)
+        env:
+          SPRING_PROFILES_ACTIVE: prod
+          SERVER_PORT: '8081'
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_NAME: examthala_startup_prod
+          DB_USERNAME: examthala_ci
+          DB_PASSWORD: ci_db_only_password_temp
+          # Local ephemeral CI MySQL service container does not terminate TLS
+          DB_SSL_MODE: DISABLED
+          CORS_ALLOWED_ORIGINS: https://ci-verify.examthala.example
+          COOKIE_SECURE: 'true'
+          SPRINGDOC_API_DOCS_ENABLED: 'false'
+          SPRINGDOC_SWAGGER_UI_ENABLED: 'false'
+          PDF_STORAGE_BASE_DIR: /tmp/examthala-ci-pdf
+          STUDY_RESOURCE_STORAGE_BASE_DIR: /tmp/examthala-ci-resources
+          BOOTSTRAP_SUPER_ADMIN_ENABLED: 'false'
+          SEO_PRODUCTION_INDEXING_ENABLED: 'false'
+          ADSENSE_ENABLED: 'false'
+        run: |
+          JAR_FILE="$(ls ci-jar/*.jar | head -n 1)"
+          java -jar "$JAR_FILE" > /tmp/backend-prod.log 2>&1 &
+          PID=$!
+          trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8081/api/v1/health | grep -q '"UP"'; then
+              echo "Prod API health UP on attempt $i" | tee -a reports/mysql-startup/startup-checks.log
+              break
+            fi
+            if ! kill -0 "$PID" 2>/dev/null; then
+              echo "::error::Prod backend process exited unexpectedly during startup."
+              tail -n 60 /tmp/backend-prod.log | sed -E 's/(password|secret|token)=[^ &]+/\1=[REDACTED]/gi'
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl -sf http://127.0.0.1:8081/api/v1/health | grep -q '"UP"'
+          curl -sf http://127.0.0.1:8081/actuator/health | grep -q '"UP"'
+          SWAGGER_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v3/api-docs)"
+          echo "prod_swagger_api_docs_status=${SWAGGER_CODE}" | tee -a reports/mysql-startup/startup-checks.log
+          test "$SWAGGER_CODE" = "401" -o "$SWAGGER_CODE" = "403" -o "$SWAGGER_CODE" = "404"
+          ADMIN_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/api/v1/admin/users)"
+          echo "prod_unauth_admin_status=${ADMIN_CODE}" | tee -a reports/mysql-startup/startup-checks.log
+          test "$ADMIN_CODE" = "401" -o "$ADMIN_CODE" = "403"
+          BOOTSTRAP_JSON="$(curl -sf http://127.0.0.1:8081/api/v1/public/bootstrap)"
+          echo "$BOOTSTRAP_JSON" | grep -q '"adsenseActive":false'
+          echo "$BOOTSTRAP_JSON" | grep -q '"effectiveAllowIndexing":false'
+
+      - name: Clean up temporary CI storage directories
+        if: always()
+        run: rm -rf /tmp/examthala-ci-pdf /tmp/examthala-ci-resources /tmp/backend-dev.log /tmp/backend-prod.log
+
+      - name: Upload sanitized MySQL integration and startup reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mysql-integration-and-startup-reports
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            backend/target/surefire-reports/
+            reports/mysql-startup/
+
+  e2e-playwright:
+    name: Full-Stack Playwright E2E (with Tesseract eng+tam OCR)
+    needs:
+      - frontend
+      - backend-build-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_only_password_temp
+          MYSQL_DATABASE: examthala_e2e
+          MYSQL_USER: examthala_ci
+          MYSQL_PASSWORD: ci_db_only_password_temp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_only_password_temp"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+        ports:
+          - 3306:3306
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Temurin Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Install local Tesseract OCR with English and Tamil models + font rendering helpers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            tesseract-ocr \
+            tesseract-ocr-eng \
+            tesseract-ocr-tam \
+            fonts-noto-core \
+            python3-pil
+          tesseract --version | head -n 2
+          tesseract --list-langs
+
+      - name: Generate non-confidential bilingual scanned PDF fixture for real OCR test
+        run: |
+          python3 - <<'PY'
+          import os
+          from PIL import Image, ImageDraw, ImageFont
+
+          img = Image.new("RGB", (1654, 2339), "white")
+          draw = ImageDraw.Draw(img)
+
+          en_font_path = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
+          ta_font_path = "/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf"
+          en_font = ImageFont.truetype(en_font_path, 38) if os.path.exists(en_font_path) else ImageFont.load_default()
+          ta_font = ImageFont.truetype(ta_font_path, 38) if os.path.exists(ta_font_path) else en_font
+
+          draw.text((100, 140), "1. Which city is the capital of Tamil Nadu?", fill="black", font=en_font)
+          draw.text((100, 220), "தமிழ்நாட்டின் தலைநகரம் எது?", fill="black", font=ta_font)
+          draw.text((120, 320), "(A) Chennai", fill="black", font=en_font)
+          draw.text((120, 390), "(B) Madurai", fill="black", font=en_font)
+          draw.text((120, 460), "(C) Coimbatore", fill="black", font=en_font)
+          draw.text((120, 530), "(D) Tiruchirappalli", fill="black", font=en_font)
+
+          out_path = "/tmp/examthala-ci-scanned-bilingual.pdf"
+          img.save(out_path, "PDF", resolution=200.0)
+          print(f"Generated scanned OCR fixture: {out_path} ({os.path.getsize(out_path)} bytes)")
+          PY
+          echo "E2E_SCANNED_OCR_PDF=/tmp/examthala-ci-scanned-bilingual.pdf" >> "$GITHUB_ENV"
+
+      - name: Install locked frontend dependencies & Playwright Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Download packaged Spring Boot JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: examthala-backend-jar
+          path: ci-jar
+
+      - name: Generate ephemeral CI secrets & prepare utf8mb4 E2E database
+        run: |
+          JWT_VAL="$(openssl rand -base64 48 | tr -d '\n')"
+          echo "::add-mask::${JWT_VAL}"
+          echo "JWT_SECRET=${JWT_VAL}" >> "$GITHUB_ENV"
+
+          ADMIN_EMAIL="ci-superadmin@examthala.example"
+          ADMIN_PWD="CiSup3r!$(openssl rand -hex 8)Aa9"
+          echo "::add-mask::${ADMIN_PWD}"
+          echo "E2E_ADMIN_EMAIL=${ADMIN_EMAIL}" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=${ADMIN_PWD}" >> "$GITHUB_ENV"
+
+          command -v mysql >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends mysql-client)
+          mkdir -p /tmp/examthala-e2e-pdf /tmp/examthala-e2e-resources
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci_root_only_password_temp -e "
+            ALTER DATABASE examthala_e2e CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          "
+
+      - name: Run one-time Super Admin bootstrap and execute Playwright E2E suite
+        env:
+          SPRING_PROFILES_ACTIVE: dev
+          SERVER_PORT: '8080'
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_NAME: examthala_e2e
+          DB_USERNAME: examthala_ci
+          DB_PASSWORD: ci_db_only_password_temp
+          DB_SSL_MODE: DISABLED
+          CORS_ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
+          COOKIE_SECURE: 'false'
+          PDF_STORAGE_BASE_DIR: /tmp/examthala-e2e-pdf
+          STUDY_RESOURCE_STORAGE_BASE_DIR: /tmp/examthala-e2e-resources
+          PDF_OCR_ENABLED: 'true'
+          PDF_OCR_EXECUTABLE: tesseract
+          PDF_OCR_LANGUAGES: eng+tam
+          SEO_PRODUCTION_INDEXING_ENABLED: 'false'
+          ADSENSE_ENABLED: 'false'
+          VITE_API_BASE_URL: ''
+          VITE_API_PROXY_TARGET: http://127.0.0.1:8080
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: |
+          JAR_FILE="$(ls ci-jar/*.jar | head -n 1)"
+
+          # Step 1: One-time Super Admin bootstrap (then terminate immediately)
+          BOOTSTRAP_SUPER_ADMIN_ENABLED=true \
+          BOOTSTRAP_ADMIN_NAME="CI Super Admin" \
+          BOOTSTRAP_ADMIN_EMAIL="${E2E_ADMIN_EMAIL}" \
+          BOOTSTRAP_ADMIN_PASSWORD="${E2E_ADMIN_PASSWORD}" \
+          java -jar "$JAR_FILE" > /tmp/e2e-bootstrap.log 2>&1 &
+          BOOT_PID=$!
+          for i in $(seq 1 60); do
+            if grep -q "Initial Super Admin provisioning completed" /tmp/e2e-bootstrap.log; then
+              break
+            fi
+            if ! kill -0 "$BOOT_PID" 2>/dev/null; then
+              echo "::error::One-time Super Admin bootstrap exited unexpectedly."
+              tail -n 40 /tmp/e2e-bootstrap.log | sed -E 's/(password|secret|token)=[^ &]+/\1=[REDACTED]/gi'
+              exit 1
+            fi
+            sleep 2
+          done
+          grep -q "Initial Super Admin provisioning completed" /tmp/e2e-bootstrap.log
+          kill "$BOOT_PID" 2>/dev/null || true
+          wait "$BOOT_PID" 2>/dev/null || true
+
+          # Step 2: Start backend with bootstrap disabled and credentials cleared
+          BOOTSTRAP_SUPER_ADMIN_ENABLED=false \
+          java -jar "$JAR_FILE" > /tmp/e2e-backend.log 2>&1 &
+          BACKEND_PID=$!
+
+          # Step 3: Start frontend Vite dev server with same-origin /api proxy
+          npm run dev > /tmp/e2e-frontend.log 2>&1 &
+          FRONTEND_PID=$!
+
+          trap 'kill $FRONTEND_PID $BACKEND_PID 2>/dev/null || true; wait $FRONTEND_PID $BACKEND_PID 2>/dev/null || true; rm -rf /tmp/examthala-e2e-pdf /tmp/examthala-e2e-resources /tmp/examthala-ci-scanned-bilingual.pdf /tmp/e2e-bootstrap.log /tmp/e2e-backend.log /tmp/e2e-frontend.log' EXIT
+
+          # Wait for backend and frontend readiness
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8080/api/v1/health | grep -q '"UP"'; then
+              break
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8080/api/v1/health | grep -q '"UP"'
+
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/ > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:3000/ > /dev/null
+
+          # Step 4: Execute Playwright full-stack E2E suite
+          npx playwright test
+
+      - name: Upload sanitized Playwright reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-reports
+          if-no-files-found: ignore
+          retention-days: 14
+          path: playwright-report/

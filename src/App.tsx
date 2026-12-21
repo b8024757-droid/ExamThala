@@ -2,7 +2,8 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/contexts/ThemeContext';
-import { ExamThalaStoreProvider } from '@/store/ExamThalaStore';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { PublicBootstrapProvider } from '@/contexts/PublicBootstrapContext';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -66,8 +67,9 @@ function RouteLoader() {
 export default function App() {
   return (
     <ThemeProvider>
-      <ExamThalaStoreProvider>
-        <ErrorBoundary>
+      <AuthProvider>
+        <PublicBootstrapProvider>
+          <ErrorBoundary>
           <BrowserRouter>
             <Suspense fallback={<RouteLoader />}>
               <Routes>
@@ -190,8 +192,9 @@ export default function App() {
             </Suspense>
           </BrowserRouter>
           <Toaster position="bottom-right" richColors closeButton />
-        </ErrorBoundary>
-      </ExamThalaStoreProvider>
+          </ErrorBoundary>
+        </PublicBootstrapProvider>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
               1. Information Handled in Browser Storage
             </h2>
             <p>
-              In the current frontend platform, only your non-sensitive display theme preference (Light, Dark, or System) is persisted locally in browser storage under the key <code>examthala-theme</code>. No personal account credentials, sensitive identifiers, or mock test answers are transmitted to external servers in this demo build.
+              Your non-sensitive display theme preference (Light, Dark, or System) is saved in <code>localStorage</code> under <code>examthala-theme</code>. During an active anonymous mock test attempt, only the minimum attempt identifier and attempt credential are kept in <code>sessionStorage</code> so you can refresh or resume the attempt without creating an account. Administrative access tokens are kept strictly in memory.
             </p>
           </section>
 
@@ -40,7 +40,7 @@ export default function PrivacyPolicyPage() {
               2. Contact Enquiries &amp; Question Issue Reports
             </h2>
             <p>
-              Information entered into the Contact Us form or Question Issue Report modal is validated client-side and stored temporarily in memory during your active browser session. When backend APIs are integrated in production, retention timelines and data controller contacts must be specified here.
+              Contact enquiries and learner question issue reports submitted through the portal are transmitted to the configured backend API for editorial review. Before public production launch, retention timelines, grievance contacts, and data controller details must be finalized by legal counsel.
             </p>
           </section>
 
@@ -49,7 +49,7 @@ export default function PrivacyPolicyPage() {
               3. Advertising &amp; Analytics Transparency
             </h2>
             <p>
-              Advertisement containers shown across directory and article pages are non-tracking preview slots controlled by site administrators. Active mock test examination interfaces and administrative routes never render advertisements.
+              Google AdSense remains disabled by default unless valid production configuration is explicitly supplied and approved. Advertisement placement slots are controlled by administrators, and active mock test examination interfaces and administrative routes never render advertisements.
             </p>
           </section>
         </CardContent>

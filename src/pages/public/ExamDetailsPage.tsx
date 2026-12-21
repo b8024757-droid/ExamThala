@@ -1,36 +1,102 @@
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowRight,
   Bell,
   BookOpen,
   Calendar,
   ExternalLink,
   FileText,
   Landmark,
-  ShieldCheck,
 } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { publicContentApi } from '@/services/publicContentApi';
+import { ApiError } from '@/services/apiClient';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
 import { RecruitmentStatusBadge } from '@/components/shared/StatusBadge';
 import { AdContainer } from '@/components/shared/AdContainer';
 import { formatExamDate } from '@/utils/format';
 
 export default function ExamDetailsPage() {
   const { slug = '' } = useParams();
-  const { publicAdapter } = useExamThalaStore();
 
-  const exam = publicAdapter.getPublishedExaminationBySlug(slug);
-  const categories = publicAdapter.getPublishedCategories();
-  const bodies = publicAdapter.getPublishedRecruitingBodies();
+  const { data: exam, isLoading, error, reload } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getExaminationBySlug(slug, { signal, bypassCache }),
+    [slug],
+    { enabled: Boolean(slug) }
+  );
+
+  const { data: categories } = useAsyncResource(
+    (signal) => publicContentApi.getCategories({ signal }),
+    []
+  );
+  const { data: bodies } = useAsyncResource(
+    (signal) => publicContentApi.getRecruitingBodies(undefined, { signal }),
+    []
+  );
+
+  const examId = exam?.id;
+  const { data: notificationsPage } = useAsyncResource(
+    (signal) =>
+      publicContentApi.getNotifications({ examinationId: examId, size: 10 }, { signal }),
+    [examId],
+    { enabled: Boolean(examId) }
+  );
+  const { data: syllabiPage } = useAsyncResource(
+    (signal) => publicContentApi.getSyllabi({ examinationId: examId, size: 10 }, { signal }),
+    [examId],
+    { enabled: Boolean(examId) }
+  );
+  const { data: patterns } = useAsyncResource(
+    (signal) => publicContentApi.getExamPatterns({ examinationId: examId }, { signal }),
+    [examId],
+    { enabled: Boolean(examId) }
+  );
+  const { data: resourcesPage } = useAsyncResource(
+    (signal) =>
+      publicContentApi.getStudyResources({ examinationId: examId, size: 10 }, { signal }),
+    [examId],
+    { enabled: Boolean(examId) }
+  );
 
   usePageSeo({
-    title: exam ? `${exam.title} | ExamThala` : 'Examination Not Found | ExamThala',
+    title: exam ? `${exam.title} | ExamThala` : 'Examination Details | ExamThala',
     description: exam?.summary,
   });
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16">
+        <LoadingState message="Loading examination profile..." />
+      </div>
+    );
+  }
+
+  if (error) {
+    if (error instanceof ApiError && error.isNotFound) {
+      return (
+        <div className="mx-auto max-w-4xl px-4 py-16">
+          <EmptyState
+            title="Examination not found"
+            description="This examination may be unpublished, archived, or moved."
+            action={
+              <Link to="/exams">
+                <Button>Back to Exam Directory</Button>
+              </Link>
+            }
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16">
+        <ErrorState error={error} title="Unable to load examination" onRetry={reload} />
+      </div>
+    );
+  }
 
   if (!exam) {
     return (
@@ -48,24 +114,12 @@ export default function ExamDetailsPage() {
     );
   }
 
-  const category = categories.find((c) => c.id === exam.categoryId);
-  const body = bodies.find((b) => b.id === exam.recruitingBodyId);
-
-  const relatedNotifications = publicAdapter
-    .getPublishedNotifications()
-    .filter((n) => n.examinationId === exam.id);
-  const relatedSyllabi = publicAdapter
-    .getPublishedSyllabi()
-    .filter((s) => s.examinationId === exam.id);
-  const relatedPatterns = publicAdapter
-    .getPublishedExamPatterns()
-    .filter((p) => p.examinationId === exam.id);
-  const relatedMockTests = publicAdapter
-    .getPublishedMockTests()
-    .filter((m) => m.examinationId === exam.id);
-  const relatedResources = publicAdapter
-    .getPublishedStudyResources()
-    .filter((r) => r.examinationId === exam.id);
+  const category = (categories ?? []).find((c) => c.id === exam.categoryId);
+  const body = (bodies ?? []).find((b) => b.id === exam.recruitingBodyId);
+  const relatedNotifications = notificationsPage?.content ?? [];
+  const relatedSyllabi = syllabiPage?.content ?? [];
+  const relatedPatterns = patterns ?? [];
+  const relatedResources = resourcesPage?.content ?? [];
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
@@ -88,9 +142,7 @@ export default function ExamDetailsPage() {
                 </span>
               )}
               {body && (
-                <span className="text-xs text-on-surface-variant">
-                  • {body.name}
-                </span>
+                <span className="text-xs text-on-surface-variant">• {body.name}</span>
               )}
             </div>
 
@@ -141,24 +193,26 @@ export default function ExamDetailsPage() {
               </div>
             </div>
 
-            <div className="mt-6">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-outline">
-                Selection Stages
-              </h2>
-              <ol className="mt-3 grid gap-2 sm:grid-cols-3">
-                {exam.selectionStages.map((stage, i) => (
-                  <li
-                    key={stage}
-                    className="flex items-center gap-2.5 rounded-lg border border-outline-variant bg-surface px-3 py-2.5 text-xs font-medium text-on-surface"
-                  >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-on-primary tabular-nums">
-                      {i + 1}
-                    </span>
-                    <span>{stage}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            {exam.selectionStages.length > 0 && (
+              <div className="mt-6">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-outline">
+                  Selection Stages
+                </h2>
+                <ol className="mt-3 grid gap-2 sm:grid-cols-3">
+                  {exam.selectionStages.map((stage, i) => (
+                    <li
+                      key={`${stage}-${i}`}
+                      className="flex items-center gap-2.5 rounded-lg border border-outline-variant bg-surface px-3 py-2.5 text-xs font-medium text-on-surface"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-on-primary tabular-nums">
+                        {i + 1}
+                      </span>
+                      <span>{stage}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
 
           {relatedPatterns.map((pat) => (
@@ -208,7 +262,10 @@ export default function ExamDetailsPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Syllabus Highlights</CardTitle>
-                <Link to="/syllabus" className="text-xs font-semibold text-primary hover:underline">
+                <Link
+                  to="/syllabus"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
                   Full Interactive Syllabus →
                 </Link>
               </CardHeader>
@@ -248,45 +305,19 @@ export default function ExamDetailsPage() {
                 <Landmark className="h-4 w-4 shrink-0 text-primary mt-0.5" />
                 <span>{body?.name || 'Official Examination Commission'}</span>
               </div>
-              <a
-                href={exam.officialWebsiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
-              >
-                <span>Visit Official Website</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              {exam.officialWebsiteUrl && (
+                <a
+                  href={exam.officialWebsiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
+                >
+                  <span>Visit Official Website</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
             </CardContent>
           </Card>
-
-          {relatedMockTests.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <ShieldCheck className="h-4 w-4 text-primary" />
-                  <span>Mock Tests for {exam.shortCode}</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2.5">
-                {relatedMockTests.map((mt) => (
-                  <Link
-                    key={mt.id}
-                    to={`/mock-tests/${mt.slug}`}
-                    className="et-card-interactive group flex items-center justify-between gap-2 rounded-lg border border-outline-variant p-3 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-on-surface">{mt.title}</div>
-                      <div className="text-on-surface-variant">
-                        {publicAdapter.getPublicQuestionCount(mt)} Questions
-                      </div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 text-primary shrink-0 et-arrow-shift" />
-                  </Link>
-                ))}
-              </CardContent>
-            </Card>
-          )}
 
           {relatedNotifications.length > 0 && (
             <Card>

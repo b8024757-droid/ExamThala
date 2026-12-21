@@ -8,7 +8,9 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
+import { publicContentApi } from '@/services/publicContentApi';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { cn } from '@/utils/cn';
 
@@ -21,15 +23,31 @@ const PRIMARY_NAV = [
   { label: 'Current Affairs', to: '/current-affairs' },
 ];
 
+const FALLBACK_SHELL_SETTINGS = {
+  siteName: 'ExamThala',
+  tagline: 'Independent Indian government examination preparation portal.',
+  tamilTagline: 'தமிழ்நாடு மற்றும் மத்திய அரசுப் போட்டித் தேர்வுகளுக்கான தளம்',
+  supportEmail: '',
+  editorialDeskEmail: '',
+  cityLocation: 'Tamil Nadu, India',
+  showLatestNotificationStrip: true,
+  maintenanceNoticeEnabled: false,
+  maintenanceNoticeText: null as string | null,
+};
+
 export function PublicLayout() {
   const navigate = useNavigate();
-  const { state, publicAdapter } = useExamThalaStore();
+  const { settings: serverSettings } = usePublicBootstrap();
   const [searchInput, setSearchInput] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const settings = state.websiteSettings;
-  const latestNotifications = publicAdapter.getPublishedNotifications().slice(0, 3);
-  const topNotification = latestNotifications[0];
+  const settings = serverSettings ?? FALLBACK_SHELL_SETTINGS;
+  const { data: latestNotifPage } = useAsyncResource(
+    (signal) => publicContentApi.getNotifications({ size: 1 }, { signal }),
+    [],
+    { enabled: settings.showLatestNotificationStrip }
+  );
+  const topNotification = latestNotifPage?.content?.[0] ?? null;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,7 +222,9 @@ export function PublicLayout() {
                 {settings.tamilTagline}
               </p>
               <p className="text-xs text-outline break-words">
-                {settings.cityLocation} • {settings.supportEmail}
+                {settings.supportEmail
+                  ? `${settings.cityLocation} • ${settings.supportEmail}`
+                  : settings.cityLocation}
               </p>
             </div>
 
@@ -310,7 +330,7 @@ export function PublicLayout() {
 
           <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-outline-variant pt-6 text-xs text-outline sm:flex-row sm:items-center">
             <p>
-              © {new Date().getFullYear()} {settings.siteName}. Independent exam preparation platform displaying illustrative preview data — always verify schedules with official recruiting boards.
+              © {new Date().getFullYear()} {settings.siteName}. Independent exam preparation platform — always verify schedules and eligibility with official recruiting boards.
             </p>
             <div className="flex items-center gap-3">
               <span>Theme:</span>

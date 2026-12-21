@@ -1,54 +1,55 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calendar, Clock } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { publicContentApi } from '@/services/publicContentApi';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
+import { PaginationBar } from '@/components/shared/PaginationBar';
 import { SearchFilterBar } from '@/components/shared/SearchFilterBar';
 import { AdContainer } from '@/components/shared/AdContainer';
 import { formatExamDate } from '@/utils/format';
 
 const PAGE_SIZE = 6;
+const TOPICS = [
+  'Economy',
+  'Polity',
+  'State Policy',
+  'Science & Tech',
+  'Environment',
+  'International',
+] as const;
 
 export default function CurrentAffairsPage() {
   usePageSeo({ pageId: 'current-affairs' });
-  const { publicAdapter } = useExamThalaStore();
 
-  const articles = publicAdapter.getPublishedCurrentAffairs();
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('all');
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(0);
 
-  const topics = useMemo(
-    () => Array.from(new Set(articles.map((a) => a.topic))),
-    [articles]
+  const { data: paged, isLoading, error, reload } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getCurrentAffairs(
+        {
+          q: query.trim() || undefined,
+          topic: topic === 'all' ? undefined : topic,
+          page,
+          size: PAGE_SIZE,
+        },
+        { signal, bypassCache }
+      ),
+    [query, topic, page]
   );
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return articles.filter((a) => {
-      if (topic !== 'all' && a.topic !== topic) return false;
-      if (q) {
-        return (
-          a.title.toLowerCase().includes(q) ||
-          a.summary.toLowerCase().includes(q) ||
-          a.examRelevance.some((tag) => tag.toLowerCase().includes(q))
-        );
-      }
-      return true;
-    });
-  }, [articles, query, topic]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const articles = paged?.content ?? [];
 
   const reset = () => {
     setQuery('');
     setTopic('all');
-    setPage(1);
+    setPage(0);
   };
 
   return (
@@ -69,7 +70,7 @@ export default function CurrentAffairsPage() {
         searchQuery={query}
         onSearchChange={(val) => {
           setQuery(val);
-          setPage(1);
+          setPage(0);
         }}
         searchPlaceholder="Search briefings by topic, scheme, or exam tag..."
         onReset={reset}
@@ -80,11 +81,11 @@ export default function CurrentAffairsPage() {
             value: topic,
             onChange: (val) => {
               setTopic(val);
-              setPage(1);
+              setPage(0);
             },
             options: [
               { label: 'All Topics', value: 'all' },
-              ...topics.map((t) => ({ label: t, value: t })),
+              ...TOPICS.map((t) => ({ label: t, value: t })),
             ],
           },
         ]}
@@ -92,7 +93,13 @@ export default function CurrentAffairsPage() {
 
       <AdContainer placementId="current-affairs-inline" />
 
-      {filtered.length === 0 ? (
+      {error && (
+        <ErrorState error={error} title="Unable to load current affairs" onRetry={reload} />
+      )}
+
+      {isLoading ? (
+        <LoadingState message="Loading current affairs briefings..." />
+      ) : !error && articles.length === 0 ? (
         <EmptyState
           title="No current affairs briefings found"
           description="Try clearing your search or selecting All Topics."
@@ -100,7 +107,7 @@ export default function CurrentAffairsPage() {
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {paged.map((article) => (
+          {articles.map((article) => (
             <Card
               key={article.id}
               interactive="public"
@@ -144,28 +151,15 @@ export default function CurrentAffairsPage() {
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Previous
-          </Button>
-          <span className="text-xs font-medium text-on-surface-variant tabular-nums">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
-        </div>
+      {paged && (
+        <PaginationBar
+          page={paged.page}
+          size={paged.size}
+          totalElements={paged.totalElements}
+          totalPages={paged.totalPages}
+          onPageChange={setPage}
+          disabled={isLoading}
+        />
       )}
     </div>
   );

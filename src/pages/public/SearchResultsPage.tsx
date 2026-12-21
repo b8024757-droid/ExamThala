@@ -1,20 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Search } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { ArrowRight, Clock, FileCheck2, Search } from 'lucide-react';
+import { publicContentApi } from '@/services/publicContentApi';
+import { publicCbtApi } from '@/services/publicCbtApi';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
 
 export default function SearchResultsPage() {
   usePageSeo({ pageId: 'search' });
   const [searchParams, setSearchParams] = useSearchParams();
-  const { publicAdapter } = useExamThalaStore();
 
-  const initialQuery = searchParams.get('q') || '';
+  const initialQuery = (searchParams.get('q') || '').trim();
   const [inputValue, setInputValue] = useState(initialQuery);
   const [activeGroup, setActiveGroup] = useState<string>('all');
 
@@ -23,33 +24,54 @@ export default function SearchResultsPage() {
     setActiveGroup('all');
   }, [initialQuery]);
 
-  const results = useMemo(
-    () => publicAdapter.searchAll(initialQuery),
-    [publicAdapter, initialQuery]
-  );
+  const { data: results, isLoading: contentLoading, error: contentError, reload: reloadContent } =
+    useAsyncResource(
+      (signal, bypassCache) =>
+        publicContentApi.search({ q: initialQuery, type: 'all', limit: 20 }, { signal, bypassCache }),
+      [initialQuery],
+      { enabled: Boolean(initialQuery) }
+    );
+
+  const { data: mockTestsPage, isLoading: testsLoading, error: testsError, reload: reloadTests } =
+    useAsyncResource(
+      (signal, bypassCache) =>
+        publicCbtApi.listMockTests({ q: initialQuery, size: 12 }, { signal, bypassCache }),
+      [initialQuery],
+      { enabled: Boolean(initialQuery) }
+    );
+
+  const isLoading = contentLoading || testsLoading;
+  const error = contentError && testsError ? contentError : null;
+
+  const examinations = results?.examinations ?? [];
+  const notifications = results?.notifications ?? [];
+  const mockTests = mockTestsPage?.content ?? [];
+  const studyResources = results?.studyResources ?? [];
+  const currentAffairs = results?.currentAffairs ?? [];
+  const syllabi = results?.syllabi ?? [];
 
   const totalMatches =
-    results.examinations.length +
-    results.notifications.length +
-    results.mockTests.length +
-    results.studyResources.length +
-    results.currentAffairs.length +
-    results.syllabi.length;
+    examinations.length +
+    notifications.length +
+    mockTests.length +
+    studyResources.length +
+    currentAffairs.length +
+    syllabi.length;
 
   const activeGroupCount =
     activeGroup === 'all'
       ? totalMatches
       : activeGroup === 'exams'
-        ? results.examinations.length
-        : activeGroup === 'tests'
-          ? results.mockTests.length
-          : activeGroup === 'notifs'
-            ? results.notifications.length
+        ? examinations.length
+        : activeGroup === 'notifs'
+          ? notifications.length
+          : activeGroup === 'tests'
+            ? mockTests.length
             : activeGroup === 'resources'
-              ? results.studyResources.length
+              ? studyResources.length
               : activeGroup === 'ca'
-                ? results.currentAffairs.length
-                : results.syllabi.length;
+                ? currentAffairs.length
+                : syllabi.length;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,7 +93,7 @@ export default function SearchResultsPage() {
           <Input
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Search exams, notifications, mock tests, syllabus, current affairs..."
+            placeholder="Search exams, notifications, mock tests, syllabus, study resources, current affairs..."
             className="h-11 pl-10"
           />
         </div>
@@ -80,21 +102,44 @@ export default function SearchResultsPage() {
         </Button>
       </form>
 
-      {initialQuery && (
+      {error && (
+        <ErrorState
+          error={error}
+          title="Search request failed"
+          onRetry={() => {
+            reloadContent();
+            reloadTests();
+          }}
+        />
+      )}
+
+      {!error && (contentError || testsError) && (
+        <ErrorState
+          error={(contentError || testsError)!}
+          title={
+            testsError
+              ? 'Mock test search is temporarily unavailable'
+              : 'Content search is temporarily unavailable'
+          }
+          onRetry={testsError ? reloadTests : reloadContent}
+        />
+      )}
+
+      {initialQuery && !isLoading && !error && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-on-surface-variant">
             Found <strong className="tabular-nums text-on-surface">{totalMatches}</strong>{' '}
-            published result(s) for <strong>"{initialQuery}"</strong>
+            published result(s) for <strong>&ldquo;{initialQuery}&rdquo;</strong>
           </p>
           <div className="flex flex-wrap gap-1.5">
             {[
               { id: 'all', label: `All (${totalMatches})` },
-              { id: 'exams', label: `Exams (${results.examinations.length})` },
-              { id: 'tests', label: `Mock Tests (${results.mockTests.length})` },
-              { id: 'notifs', label: `Notifications (${results.notifications.length})` },
-              { id: 'resources', label: `Resources (${results.studyResources.length})` },
-              { id: 'ca', label: `Current Affairs (${results.currentAffairs.length})` },
-              { id: 'syllabi', label: `Syllabi (${results.syllabi.length})` },
+              { id: 'exams', label: `Exams (${examinations.length})` },
+              { id: 'notifs', label: `Notifications (${notifications.length})` },
+              { id: 'tests', label: `Mock Tests (${mockTests.length})` },
+              { id: 'resources', label: `Resources (${studyResources.length})` },
+              { id: 'ca', label: `Current Affairs (${currentAffairs.length})` },
+              { id: 'syllabi', label: `Syllabi (${syllabi.length})` },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -116,16 +161,23 @@ export default function SearchResultsPage() {
       {!initialQuery ? (
         <EmptyState
           title="Enter a search term above"
-          description="Try searching for TNPSC, UPSC, Polity, SSC CGL, or Thirukkural."
+          description="Try searching for TNPSC, UPSC, Polity, SSC CGL, mock test, or Thirukkural."
         />
-      ) : totalMatches === 0 ? (
+      ) : isLoading ? (
+        <LoadingState message={`Searching published content and mock tests for "${initialQuery}"...`} />
+      ) : error ? null : totalMatches === 0 ? (
         <EmptyState
           title={`No published results found for "${initialQuery}"`}
-          description="Try broader keywords or explore the Exam Directory and Mock Test catalog directly."
+          description="Try broader keywords or explore the Exam Directory or Mock Tests directly."
           action={
-            <Link to="/exams">
-              <Button>Browse Exam Directory</Button>
-            </Link>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link to="/exams">
+                <Button>Browse Exam Directory</Button>
+              </Link>
+              <Link to="/mock-tests">
+                <Button variant="outline">Browse Mock Tests</Button>
+              </Link>
+            </div>
           }
         />
       ) : activeGroupCount === 0 ? (
@@ -141,13 +193,13 @@ export default function SearchResultsPage() {
       ) : (
         <div className="space-y-6">
           {(activeGroup === 'all' || activeGroup === 'exams') &&
-            results.examinations.length > 0 && (
+            examinations.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
                   Examinations
                 </h2>
                 <div className="grid gap-3 md:grid-cols-2">
-                  {results.examinations.map((e) => (
+                  {examinations.map((e) => (
                     <Link
                       key={e.id}
                       to={`/exams/${e.slug}`}
@@ -172,46 +224,14 @@ export default function SearchResultsPage() {
               </section>
             )}
 
-          {(activeGroup === 'all' || activeGroup === 'tests') &&
-            results.mockTests.length > 0 && (
-              <section className="space-y-3">
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
-                  Mock Tests
-                </h2>
-                <div className="grid gap-3 md:grid-cols-2">
-                  {results.mockTests.map((m) => (
-                    <Link
-                      key={m.id}
-                      to={`/mock-tests/${m.slug}`}
-                      className="group block rounded-xl"
-                    >
-                      <Card interactive="public" className="h-full">
-                        <CardContent className="flex items-start justify-between gap-3 p-4">
-                          <div className="min-w-0">
-                            <div className="font-semibold text-on-surface group-hover:text-primary transition-colors">
-                              {m.title}
-                            </div>
-                            <p className="mt-1 text-xs text-on-surface-variant">
-                              {m.subject} • {m.topic}
-                            </p>
-                          </div>
-                          <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary et-arrow-shift" />
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-
           {(activeGroup === 'all' || activeGroup === 'notifs') &&
-            results.notifications.length > 0 && (
+            notifications.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
                   Notifications
                 </h2>
                 <div className="grid gap-3 md:grid-cols-2">
-                  {results.notifications.map((n) => (
+                  {notifications.map((n) => (
                     <Link
                       key={n.id}
                       to={`/notifications/${n.slug}`}
@@ -236,14 +256,58 @@ export default function SearchResultsPage() {
               </section>
             )}
 
+          {(activeGroup === 'all' || activeGroup === 'tests') && mockTests.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
+                Mock Tests
+              </h2>
+              <div className="grid gap-3 md:grid-cols-2">
+                {mockTests.map((t) => (
+                  <Link
+                    key={t.id}
+                    to={`/mock-tests/${t.slug}`}
+                    className="group block rounded-xl"
+                  >
+                    <Card interactive="public" className="h-full">
+                      <CardContent className="flex items-start justify-between gap-3 p-4">
+                        <div className="min-w-0 space-y-1">
+                          <div className="font-semibold text-on-surface group-hover:text-primary transition-colors">
+                            {t.title}
+                          </div>
+                          {t.description && (
+                            <p className="text-xs text-on-surface-variant line-clamp-1">
+                              {t.description}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-on-surface-variant tabular-nums">
+                            <span className="inline-flex items-center gap-1">
+                              <FileCheck2 className="h-3 w-3 text-primary" />
+                              {t.questionCount} Qs
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3 w-3 text-primary" />
+                              {t.durationMinutes}m
+                            </span>
+                            <span className="uppercase">{t.difficulty}</span>
+                          </div>
+                        </div>
+                        <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary et-arrow-shift" />
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {(activeGroup === 'all' || activeGroup === 'resources') &&
-            results.studyResources.length > 0 && (
+            studyResources.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
                   Study Resources
                 </h2>
                 <div className="grid gap-3 md:grid-cols-2">
-                  {results.studyResources.map((r) => (
+                  {studyResources.map((r) => (
                     <Link
                       key={r.id}
                       to={`/study-resources/${r.slug}`}
@@ -269,13 +333,13 @@ export default function SearchResultsPage() {
             )}
 
           {(activeGroup === 'all' || activeGroup === 'ca') &&
-            results.currentAffairs.length > 0 && (
+            currentAffairs.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
                   Current Affairs
                 </h2>
                 <div className="grid gap-3 md:grid-cols-2">
-                  {results.currentAffairs.map((a) => (
+                  {currentAffairs.map((a) => (
                     <Link
                       key={a.id}
                       to={`/current-affairs/${a.slug}`}
@@ -300,13 +364,13 @@ export default function SearchResultsPage() {
               </section>
             )}
 
-          {(activeGroup === 'all' || activeGroup === 'syllabi') && results.syllabi.length > 0 && (
+          {(activeGroup === 'all' || activeGroup === 'syllabi') && syllabi.length > 0 && (
             <section className="space-y-3">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">
                 Syllabi
               </h2>
               <div className="grid gap-3 md:grid-cols-2">
-                {results.syllabi.map((s) => (
+                {syllabi.map((s) => (
                   <Link
                     key={s.id}
                     to="/syllabus"

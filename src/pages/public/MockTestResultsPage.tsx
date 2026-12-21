@@ -12,13 +12,18 @@ import {
 import {
   CheckCircle2,
   Flag,
-  Info,
+  Loader2,
   MinusCircle,
   RotateCcw,
+  ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { publicCbtApi } from '@/services/publicCbtApi';
+import { getAttemptSession, getLatestAttemptForSlug } from '@/services/attemptCredentialStore';
+import type { NormalizedReviewedQuestion } from '@/services/cbtMappers';
+import { ApiError } from '@/services/apiClient';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -26,24 +31,45 @@ import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { Dialog } from '@/components/ui/Dialog';
 import { FieldLabel, Select, Textarea } from '@/components/ui/Input';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
 import { AdContainer } from '@/components/shared/AdContainer';
 import { formatDurationSeconds } from '@/utils/format';
-import type { QuestionIssueReport, ReviewedQuestionItem } from '@/types/models';
+import type { IssueReportCategory } from '@/types/cbtApi';
 
 export default function MockTestResultsPage() {
   const { slug = '' } = useParams();
   const [searchParams] = useSearchParams();
-  const { publicAdapter } = useExamThalaStore();
 
-  const attemptId = searchParams.get('attemptId');
-  const result = attemptId
-    ? publicAdapter.getResultForAttempt(attemptId)
-    : publicAdapter.getLatestResultForTest(slug);
-  const test = publicAdapter.getPublishedMockTestBySlug(slug);
+  const queryAttemptId = searchParams.get('attemptId');
+  const resolvedSession = useMemo(() => {
+    if (queryAttemptId) {
+      return getAttemptSession(queryAttemptId);
+    }
+    return getLatestAttemptForSlug(slug);
+  }, [queryAttemptId, slug]);
+
+  const attemptId = queryAttemptId || resolvedSession?.attemptId || '';
+  const attemptToken = resolvedSession?.attemptToken || '';
+
+  const {
+    data: result,
+    isLoading: resultLoading,
+    error: resultError,
+    reload: reloadResult,
+  } = useAsyncResource(
+    (signal) => publicCbtApi.getResult(attemptId, attemptToken, signal),
+    [attemptId, attemptToken],
+    { enabled: Boolean(attemptId && attemptToken) }
+  );
+
+  const { data: test } = useAsyncResource(
+    (signal, bypassCache) => publicCbtApi.getMockTestBySlug(slug, { signal, bypassCache }),
+    [slug],
+    { enabled: Boolean(slug) }
+  );
 
   usePageSeo({
-    title: test ? `${test.title} — Results & Review | ExamThala` : 'Results | ExamThala',
+    title: result ? `${result.testTitle} — Results & Review | ExamThala` : 'Results | ExamThala',
     noIndex: true,
   });
 
@@ -53,10 +79,12 @@ export default function MockTestResultsPage() {
   >('all');
 
   const [reportingQuestion, setReportingQuestion] =
-    useState<ReviewedQuestionItem | null>(null);
+    useState<NormalizedReviewedQuestion | null>(null);
   const [issueCategory, setIssueCategory] =
-    useState<QuestionIssueReport['issueCategory']>('Incorrect answer key');
-  const [issueDetails, setIssueDetails] = useState('');
+    useState<IssueReportCategory>('Incorrect answer key');
+  const [issueDescription, setIssueDescription] = useState('');
+  const [submittingIssue, setSubmittingIssue] = useState(false);
+  const [issueError, setIssueError] = useState<string | null>(null);
 
   const filteredQuestions = useMemo(() => {
     if (!result) return [];
@@ -64,12 +92,12 @@ export default function MockTestResultsPage() {
     return result.reviewedQuestions.filter((q) => q.outcome === reviewFilter);
   }, [result, reviewFilter]);
 
-  if (!result || !test) {
+  if (!attemptId || !attemptToken) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EmptyState
-          title="No completed attempt result found"
-          description="Start and submit the mock test to inspect your score, accuracy breakdown, and detailed answer explanations."
+          title="No completed attempt result found in this tab"
+          description="Anonymous attempt results require the active session credential stored in this browser tab. Start and submit the mock test to inspect your authoritative server-graded report."
           action={
             <Link to={`/mock-tests/${slug}`}>
               <Button>Go to Mock Test Instructions</Button>
@@ -80,14 +108,50 @@ export default function MockTestResultsPage() {
     );
   }
 
-  const attemptedVersion =
-    test && result
-      ? test.versions.find((v) => v.id === result.testVersionId) ||
-        test.versions.find((v) => v.id === test.activeVersionId) ||
-        test.versions[0]
-      : undefined;
-  const allowAnswerReview = attemptedVersion?.allowAnswerReview ?? true;
-  const allowReattempt = attemptedVersion?.allowReattempt ?? true;
+  if (resultLoading) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <LoadingState message="Loading authoritative server-graded results..." />
+      </div>
+    );
+  }
+
+  if (resultError) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 space-y-4">
+        <ErrorState
+          error={resultError}
+          title="Unable to load attempt results"
+          onRetry={reloadResult}
+        />
+        <div className="text-center">
+          <Link to={`/mock-tests/${slug}`}>
+            <Button variant="outline">Go to Mock Test Instructions</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!result) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <EmptyState
+          title="Result unavailable"
+          description="Start and submit the mock test to view your score and analysis."
+          action={
+            <Link to={`/mock-tests/${slug}`}>
+              <Button>Go to Mock Test Instructions</Button>
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  const allowAnswerReview = result.answerReviewAllowed;
+  const allowReattempt = test?.allowReattempt ?? true;
+  const title = test?.title || result.testTitle;
 
   const chartData = [
     { label: 'Correct', count: result.correctCount },
@@ -95,19 +159,36 @@ export default function MockTestResultsPage() {
     { label: 'Unattempted', count: result.unattemptedCount },
   ];
 
-  const handleSubmitReport = (e: React.FormEvent) => {
+  const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reportingQuestion) return;
-    publicAdapter.submitQuestionIssueReport({
-      questionId: reportingQuestion.questionId,
-      mockTestId: result.mockTestId,
-      testVersionId: result.testVersionId,
-      issueCategory,
-      details: issueDetails.trim() || 'Reported from answer review.',
-    });
-    toast.success('Issue report submitted to Editorial Review Queue.');
-    setReportingQuestion(null);
-    setIssueDetails('');
+    if (!reportingQuestion || submittingIssue) return;
+    const description = issueDescription.trim();
+    if (!description) {
+      setIssueError('Please describe the issue before submitting.');
+      return;
+    }
+    setSubmittingIssue(true);
+    setIssueError(null);
+    try {
+      await publicCbtApi.submitAttemptIssueReport(result.attemptId, attemptToken, {
+        questionId: reportingQuestion.questionId,
+        mockTestId: result.mockTestId,
+        attemptId: result.attemptId,
+        issueCategory,
+        description,
+      });
+      toast.success('Issue report submitted to the Editorial Review Queue.');
+      setReportingQuestion(null);
+      setIssueDescription('');
+    } catch (err) {
+      setIssueError(
+        err instanceof ApiError
+          ? `${err.message}${err.correlationId ? ` (Ref: ${err.correlationId})` : ''}`
+          : 'Unable to submit issue report right now.'
+      );
+    } finally {
+      setSubmittingIssue(false);
+    }
   };
 
   const resolvedTab = allowAnswerReview ? activeTab : 'overview';
@@ -120,12 +201,12 @@ export default function MockTestResultsPage() {
             items={[
               { label: 'Home', to: '/' },
               { label: 'Mock Tests', to: '/mock-tests' },
-              { label: test.title, to: `/mock-tests/${slug}` },
+              { label: title, to: `/mock-tests/${slug}` },
               { label: 'Results & Review' },
             ]}
           />
           <h1 className="font-headline text-2xl font-bold text-on-surface sm:text-3xl">
-            {test.title} — Performance Summary
+            {title} — Performance Summary
           </h1>
         </div>
         {allowReattempt ? (
@@ -142,11 +223,12 @@ export default function MockTestResultsPage() {
         )}
       </div>
 
-      <div className="rounded-xl border border-info/40 bg-info-container/40 p-4 text-xs text-on-surface">
+      <div className="rounded-xl border border-primary/30 bg-primary-container/20 p-4 text-xs text-on-surface">
         <div className="flex items-start gap-2">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-info" />
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <span>
-            <strong>Client-Side Demonstration Scoring:</strong> Score and accuracy metrics are computed in-browser for this demo session. Production deployments move answer keys and scoring to a server-side API.
+            <strong>Server-Verified Result:</strong> Scores, negative deductions, accuracy, and breakdowns were evaluated authoritatively on the server from the frozen test version snapshot.
+            {result.completedAt ? ` Submitted: ${new Date(result.completedAt).toLocaleString()}.` : ''}
           </span>
         </div>
       </div>
@@ -177,7 +259,7 @@ export default function MockTestResultsPage() {
               {result.accuracyPercent}%
             </div>
             <div className="mt-1 text-xs text-on-surface-variant tabular-nums">
-              {result.correctCount} correct of {result.correctCount + result.incorrectCount} attempted
+              {result.correctCount} correct of {result.attemptedCount} attempted
             </div>
           </CardContent>
         </Card>
@@ -191,6 +273,7 @@ export default function MockTestResultsPage() {
             </div>
             <div className="mt-1 text-xs text-on-surface-variant capitalize">
               {result.mode} mode
+              {result.submissionReason === 'timeout' ? ' • auto-submitted' : ''}
             </div>
           </CardContent>
         </Card>
@@ -227,7 +310,7 @@ export default function MockTestResultsPage() {
 
       {!allowAnswerReview && (
         <div className="rounded-xl border border-warning/40 bg-warning-container/40 p-4 text-xs text-on-warning-container">
-          Detailed answer review has been disabled by the test administrator for version {attemptedVersion?.versionNumber}.
+          Detailed answer review and answer keys are disabled by the test administrator for this published test version.
         </div>
       )}
 
@@ -275,7 +358,7 @@ export default function MockTestResultsPage() {
                     {result.sectionBreakdown.map((sec) => (
                       <tr key={sec.sectionId} className="et-table-row">
                         <td className="py-3 pr-3 font-semibold text-on-surface">
-                          {sec.sectionTitle}
+                          {sec.title}
                         </td>
                         <td className="py-3 pr-3 text-success tabular-nums">
                           {sec.correctCount}
@@ -296,6 +379,42 @@ export default function MockTestResultsPage() {
               </CardContent>
             </Card>
           </div>
+
+          {result.subjectBreakdown.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Subject-Wise Accuracy</CardTitle>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm">
+                  <thead>
+                    <tr className="border-b border-outline-variant text-xs uppercase text-outline">
+                      <th className="py-2 pr-3">Subject</th>
+                      <th className="py-2 pr-3">Questions</th>
+                      <th className="py-2 pr-3">Correct</th>
+                      <th className="py-2 pr-3">Incorrect</th>
+                      <th className="py-2 pr-3">Skipped</th>
+                      <th className="py-2">Accuracy</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/60">
+                    {result.subjectBreakdown.map((sub) => (
+                      <tr key={sub.subject} className="et-table-row">
+                        <td className="py-3 pr-3 font-semibold text-on-surface">
+                          {sub.subject}
+                        </td>
+                        <td className="py-3 pr-3 tabular-nums">{sub.totalQuestions}</td>
+                        <td className="py-3 pr-3 text-success tabular-nums">{sub.correctCount}</td>
+                        <td className="py-3 pr-3 text-error tabular-nums">{sub.incorrectCount}</td>
+                        <td className="py-3 pr-3 text-outline tabular-nums">{sub.unattemptedCount}</td>
+                        <td className="py-3 font-semibold tabular-nums">{sub.accuracyPercent}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
+          )}
 
           {result.weakSubjects.length > 0 && (
             <Card className="border-warning/40 bg-warning-container/25">
@@ -363,12 +482,13 @@ export default function MockTestResultsPage() {
               <Card key={item.questionId}>
                 <CardContent className="p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 text-xs font-semibold">
+                    <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
                       <span className="rounded bg-surface-container px-2.5 py-1 tabular-nums">
                         Q{item.questionNumber}
                       </span>
                       <span className="text-primary">
-                        {item.subject} • {item.topic}
+                        {item.subject}
+                        {item.topic ? ` • ${item.topic}` : ''}
                       </span>
                       {item.outcome === 'correct' ? (
                         <span className="inline-flex items-center gap-1 text-success">
@@ -390,7 +510,11 @@ export default function MockTestResultsPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setReportingQuestion(item)}
+                      onClick={() => {
+                        setIssueError(null);
+                        setIssueDescription('');
+                        setReportingQuestion(item);
+                      }}
                     >
                       <Flag className="h-3.5 w-3.5 text-warning" />
                       <span>Report Issue</span>
@@ -423,6 +547,11 @@ export default function MockTestResultsPage() {
                         >
                           <span className="font-bold mr-1.5">{opt.label}.</span>
                           <span>{opt.textEn}</span>
+                          {opt.textTa && (
+                            <span className="font-tamil block mt-0.5 opacity-90">
+                              {opt.textTa}
+                            </span>
+                          )}
                           {isCorrect && (
                             <span className="ml-2 text-[11px] underline">
                               Correct Answer
@@ -438,10 +567,17 @@ export default function MockTestResultsPage() {
                     })}
                   </div>
 
-                  {item.explanationEn && (
-                    <div className="rounded-lg bg-surface-container-low p-3.5 text-xs leading-relaxed text-on-surface-variant">
-                      <strong className="text-on-surface">Explanation: </strong>
-                      {item.explanationEn}
+                  {(item.explanationEn || item.explanationTa) && (
+                    <div className="space-y-1 rounded-lg bg-surface-container-low p-3.5 text-xs leading-relaxed text-on-surface-variant">
+                      {item.explanationEn && (
+                        <div>
+                          <strong className="text-on-surface">Explanation: </strong>
+                          {item.explanationEn}
+                        </div>
+                      )}
+                      {item.explanationTa && (
+                        <div className="font-tamil">{item.explanationTa}</div>
+                      )}
                     </div>
                   )}
                 </CardContent>
@@ -454,7 +590,7 @@ export default function MockTestResultsPage() {
       {/* Report Question Issue Modal */}
       <Dialog
         open={Boolean(reportingQuestion)}
-        onClose={() => setReportingQuestion(null)}
+        onClose={() => !submittingIssue && setReportingQuestion(null)}
         title="Report Question Issue"
         description="Submit a correction request directly to the ExamThala editorial team."
       >
@@ -464,11 +600,7 @@ export default function MockTestResultsPage() {
             <Select
               id="issue-cat"
               value={issueCategory}
-              onChange={(e) =>
-                setIssueCategory(
-                  e.target.value as QuestionIssueReport['issueCategory']
-                )
-              }
+              onChange={(e) => setIssueCategory(e.target.value as IssueReportCategory)}
             >
               <option value="Incorrect answer key">Incorrect answer key</option>
               <option value="Incorrect question">Incorrect question</option>
@@ -483,23 +615,34 @@ export default function MockTestResultsPage() {
             </Select>
           </div>
           <div>
-            <FieldLabel htmlFor="issue-details">Additional Details</FieldLabel>
+            <FieldLabel htmlFor="issue-details">Issue Description</FieldLabel>
             <Textarea
               id="issue-details"
-              value={issueDetails}
-              onChange={(e) => setIssueDetails(e.target.value)}
+              required
+              maxLength={2000}
+              value={issueDescription}
+              onChange={(e) => setIssueDescription(e.target.value)}
               placeholder="Explain what needs correction (e.g., official answer key reference or Tamil typo)..."
             />
           </div>
+          {issueError && (
+            <div role="alert" className="rounded-lg border border-error/40 bg-error-container/60 p-2.5 text-xs text-on-error-container">
+              {issueError}
+            </div>
+          )}
           <div className="flex justify-end gap-3">
             <Button
               type="button"
               variant="outline"
               onClick={() => setReportingQuestion(null)}
+              disabled={submittingIssue}
             >
               Cancel
             </Button>
-            <Button type="submit">Submit Issue Report</Button>
+            <Button type="submit" disabled={submittingIssue}>
+              {submittingIssue && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>Submit Issue Report</span>
+            </Button>
           </div>
         </form>
       </Dialog>

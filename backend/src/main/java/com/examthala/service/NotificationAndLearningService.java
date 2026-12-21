@@ -62,8 +62,10 @@ public class NotificationAndLearningService {
     private static final Set<String> VALID_RECRUITMENT = Set.of(
             "upcoming", "active", "closed", "completed", "cancelled"
     );
-    private static final Set<String> VALID_LANGUAGES = Set.of("English", "Tamil", "Bilingual");
-    private static final Set<String> VALID_RESOURCE_TYPES = Set.of("notes", "pyq", "guide", "booklist");
+    private static final Set<String> VALID_LANGUAGES = Set.of("en", "ta", "bilingual");
+    private static final Set<String> VALID_RESOURCE_TYPES = Set.of(
+            "syllabus_guide", "textbook_notes", "pyq_archive", "formula_sheet", "bilingual_glossary"
+    );
 
     private static final Map<String, String> NOTIFICATION_SORTS = Map.of(
             "publishedDate", "publishedDate",

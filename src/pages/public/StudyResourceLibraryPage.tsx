@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen } from 'lucide-react';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { publicContentApi } from '@/services/publicContentApi';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/shared/AsyncStateBanner';
+import { PaginationBar } from '@/components/shared/PaginationBar';
 import { SearchFilterBar } from '@/components/shared/SearchFilterBar';
 import { AdContainer } from '@/components/shared/AdContainer';
 import { formatExamDate } from '@/utils/format';
@@ -15,43 +17,40 @@ const PAGE_SIZE = 6;
 
 export default function StudyResourceLibraryPage() {
   usePageSeo({ pageId: 'study-resources' });
-  const { publicAdapter } = useExamThalaStore();
 
-  const resources = publicAdapter.getPublishedStudyResources();
-  const exams = publicAdapter.getPublishedExaminations();
+  const { data: examsPage } = useAsyncResource(
+    (signal) => publicContentApi.getExaminations({ size: 100 }, { signal }),
+    []
+  );
+  const exams = examsPage?.content ?? [];
 
   const [query, setQuery] = useState('');
   const [examFilter, setExamFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
-  const [langFilter, setLangFilter] = useState('all');
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(0);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return resources.filter((r) => {
-      if (examFilter !== 'all' && r.examinationId !== examFilter) return false;
-      if (typeFilter !== 'all' && r.resourceType !== typeFilter) return false;
-      if (langFilter !== 'all' && r.language !== langFilter) return false;
-      if (q) {
-        return (
-          r.title.toLowerCase().includes(q) ||
-          r.subject.toLowerCase().includes(q) ||
-          r.summary.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [resources, query, examFilter, typeFilter, langFilter]);
+  const { data: paged, isLoading, error, reload } = useAsyncResource(
+    (signal, bypassCache) =>
+      publicContentApi.getStudyResources(
+        {
+          q: query.trim() || undefined,
+          examinationId: examFilter === 'all' ? undefined : examFilter,
+          resourceType: typeFilter === 'all' ? undefined : typeFilter,
+          page,
+          size: PAGE_SIZE,
+        },
+        { signal, bypassCache }
+      ),
+    [query, examFilter, typeFilter, page]
+  );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const resources = paged?.content ?? [];
 
   const reset = () => {
     setQuery('');
     setExamFilter('all');
     setTypeFilter('all');
-    setLangFilter('all');
-    setPage(1);
+    setPage(0);
   };
 
   return (
@@ -72,7 +71,7 @@ export default function StudyResourceLibraryPage() {
         searchQuery={query}
         onSearchChange={(val) => {
           setQuery(val);
-          setPage(1);
+          setPage(0);
         }}
         searchPlaceholder="Search by subject, textbook, or topic..."
         onReset={reset}
@@ -83,7 +82,7 @@ export default function StudyResourceLibraryPage() {
             value: examFilter,
             onChange: (val) => {
               setExamFilter(val);
-              setPage(1);
+              setPage(0);
             },
             options: [
               { label: 'All Exams', value: 'all' },
@@ -96,7 +95,7 @@ export default function StudyResourceLibraryPage() {
             value: typeFilter,
             onChange: (val) => {
               setTypeFilter(val);
-              setPage(1);
+              setPage(0);
             },
             options: [
               { label: 'All Formats', value: 'all' },
@@ -107,27 +106,18 @@ export default function StudyResourceLibraryPage() {
               { label: 'Bilingual Glossary', value: 'bilingual_glossary' },
             ],
           },
-          {
-            id: 'lang',
-            label: 'Language',
-            value: langFilter,
-            onChange: (val) => {
-              setLangFilter(val);
-              setPage(1);
-            },
-            options: [
-              { label: 'All Languages', value: 'all' },
-              { label: 'Bilingual (EN+TA)', value: 'bilingual' },
-              { label: 'English', value: 'en' },
-              { label: 'Tamil', value: 'ta' },
-            ],
-          },
         ]}
       />
 
       <AdContainer placementId="study-resources-inline" />
 
-      {filtered.length === 0 ? (
+      {error && (
+        <ErrorState error={error} title="Unable to load study resources" onRetry={reload} />
+      )}
+
+      {isLoading ? (
+        <LoadingState message="Loading study resources..." />
+      ) : !error && resources.length === 0 ? (
         <EmptyState
           title="No study resources match your filters"
           description="Try clearing a filter or searching across all examinations."
@@ -135,7 +125,7 @@ export default function StudyResourceLibraryPage() {
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {paged.map((res) => {
+          {resources.map((res) => {
             const exam = exams.find((e) => e.id === res.examinationId);
             return (
               <Card
@@ -182,28 +172,15 @@ export default function StudyResourceLibraryPage() {
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Previous
-          </Button>
-          <span className="text-xs font-medium text-on-surface-variant tabular-nums">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
-        </div>
+      {paged && (
+        <PaginationBar
+          page={paged.page}
+          size={paged.size}
+          totalElements={paged.totalElements}
+          totalPages={paged.totalPages}
+          onPageChange={setPage}
+          disabled={isLoading}
+        />
       )}
     </div>
   );

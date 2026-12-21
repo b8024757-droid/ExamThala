@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useExamThalaStore } from '@/store/ExamThalaStore';
+import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
 import { PUBLIC_ROUTES } from '@/routes/routeRegistry';
+import { resolveRobotsPolicy } from '@/services/platformPolicy';
 
 interface PageSeoOptions {
   pageId?: string;
@@ -33,23 +34,20 @@ function upsertCanonical(href: string) {
 
 export function usePageSeo(options: PageSeoOptions = {}) {
   const location = useLocation();
-  const { state } = useExamThalaStore();
+  const { settings, seoMetadata } = usePublicBootstrap();
 
   useEffect(() => {
     const pathname = location.pathname;
-    const isAdminRoute = pathname.startsWith('/admin');
-    const isAttemptOrResult =
-      /^\/mock-tests\/[^/]+\/(attempt|results)/.test(pathname);
 
     const routeMeta = options.pageId
       ? PUBLIC_ROUTES.find((r) => r.id === options.pageId)
       : PUBLIC_ROUTES.find((r) => r.path === pathname);
 
     const seoRecord = options.pageId
-      ? state.seoMetadata.find((item) => item.pageId === options.pageId)
-      : state.seoMetadata.find((item) => item.canonicalPath === pathname);
+      ? seoMetadata.find((item) => item.pageId === options.pageId)
+      : seoMetadata.find((item) => item.canonicalPath === pathname);
 
-    const siteName = state.websiteSettings.siteName || 'ExamThala';
+    const siteName = settings?.siteName || 'ExamThala';
     const resolvedTitle =
       options.title ||
       seoRecord?.metaTitle ||
@@ -58,26 +56,30 @@ export function usePageSeo(options: PageSeoOptions = {}) {
     const resolvedDescription =
       options.description ||
       seoRecord?.metaDescription ||
-      state.websiteSettings.tagline;
+      settings?.tagline ||
+      'Prepare for Indian government examinations with verified notifications, syllabus guides, and mock tests.';
 
-    const shouldNoIndex =
-      options.noIndex ||
-      isAdminRoute ||
-      isAttemptOrResult ||
-      (seoRecord ? !seoRecord.allowIndexing : false) ||
-      (routeMeta ? !routeMeta.indexable : false);
+    const robots = resolveRobotsPolicy({
+      pathname,
+      pageId: options.pageId,
+      explicitNoIndex: options.noIndex,
+      routeIndexable: routeMeta ? routeMeta.indexable : false,
+      seoRecord: seoRecord ?? null,
+    });
 
     document.title = resolvedTitle;
     upsertMeta('name', 'description', resolvedDescription);
-    upsertMeta(
-      'name',
-      'robots',
-      shouldNoIndex ? 'noindex, nofollow' : 'index, follow'
-    );
+    upsertMeta('name', 'robots', robots.directive);
     upsertMeta('property', 'og:title', seoRecord?.ogTitle || resolvedTitle);
     upsertMeta(
       'property',
       'og:description',
+      seoRecord?.ogDescription || resolvedDescription
+    );
+    upsertMeta('name', 'twitter:title', seoRecord?.ogTitle || resolvedTitle);
+    upsertMeta(
+      'name',
+      'twitter:description',
       seoRecord?.ogDescription || resolvedDescription
     );
 
@@ -92,8 +94,8 @@ export function usePageSeo(options: PageSeoOptions = {}) {
     options.noIndex,
     options.pageId,
     options.title,
-    state.seoMetadata,
-    state.websiteSettings.siteName,
-    state.websiteSettings.tagline,
+    seoMetadata,
+    settings?.siteName,
+    settings?.tagline,
   ]);
 }

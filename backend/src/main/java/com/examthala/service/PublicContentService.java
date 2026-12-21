@@ -63,9 +63,11 @@ public class PublicContentService {
 
     private static final String PUBLISHED = EditorialStatus.PUBLISHED.getValue();
     private static final Set<String> VALID_JURISDICTIONS = Set.of("central", "state");
-    private static final Set<String> VALID_LEVELS = Set.of("central", "state", "banking", "defence");
+    private static final Set<String> VALID_LEVELS = Set.of("graduate", "higher_secondary", "diploma", "all_india");
     private static final Set<String> VALID_RECRUITMENT = Set.of("upcoming", "active", "closed", "completed", "cancelled");
-    private static final Set<String> VALID_RESOURCE_TYPES = Set.of("notes", "pyq", "guide", "booklist");
+    private static final Set<String> VALID_RESOURCE_TYPES = Set.of(
+            "syllabus_guide", "textbook_notes", "pyq_archive", "formula_sheet", "bilingual_glossary"
+    );
 
     private static final Map<String, String> EXAM_SORTS = Map.of(
             "title", "title",

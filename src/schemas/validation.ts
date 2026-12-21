@@ -35,9 +35,31 @@ export const contactFormSchema = z.object({
 });
 
 export const adminLoginSchema = z.object({
-  email: z.string().trim().email('Enter a valid ExamThala staff email address.'),
-  password: z.string().min(6, 'Password must be at least 6 characters for this demo console.'),
+  email: z.string().trim().email('Enter a valid staff email address.').max(190),
+  password: z.string().min(1, 'Password is required.').max(128),
 });
+
+export const acceptInvitationSchema = z
+  .object({
+    token: z
+      .string()
+      .trim()
+      .min(20, 'Invitation token must be at least 20 characters.')
+      .max(128, 'Invitation token format is invalid.'),
+    password: z
+      .string()
+      .min(12, 'Password must be at least 12 characters.')
+      .max(128, 'Password must not exceed 128 characters.')
+      .regex(/[A-Z]/, 'Password must include an uppercase letter.')
+      .regex(/[a-z]/, 'Password must include a lowercase letter.')
+      .regex(/[0-9]/, 'Password must include a number.')
+      .regex(/[^\w\s]|_/, 'Password must include a special character.'),
+    confirmPassword: z.string().min(1, 'Please confirm your password.'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
+  });
 
 export const examinationFormSchema = z.object({
   title: z.string().trim().min(3, 'Examination title is required.'),

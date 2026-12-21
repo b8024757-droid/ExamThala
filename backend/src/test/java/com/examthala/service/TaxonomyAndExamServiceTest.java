@@ -110,7 +110,7 @@ class TaxonomyAndExamServiceTest {
         source.setShortCode("GRP4");
         source.setCategory(cat);
         source.setRecruitingBody(body);
-        source.setLevel("state");
+        source.setLevel("graduate");
         source.setSummary("Summary");
         source.setEligibilitySummary("SSLC");
         source.setAgeLimitSummary("18-32");
@@ -154,7 +154,7 @@ class TaxonomyAndExamServiceTest {
         when(recruitingBodyRepository.findById("rb-1")).thenReturn(Optional.of(body));
 
         ExaminationRequest req = new ExaminationRequest(
-                "upsc-cse", "UPSC CSE", "யு.பி.எஸ்.சி", "CSE", "cat-1", "rb-1", "central",
+                "upsc-cse", "UPSC CSE", "யு.பி.எஸ்.சி", "CSE", "cat-1", "rb-1", "graduate",
                 "Civil services", "Degree", "21-32", List.of("Prelims", "Mains"),
                 "upcoming", "published", LocalDate.now().plusDays(30), LocalDate.now().plusDays(90),
                 "https://upsc.gov.in", false
