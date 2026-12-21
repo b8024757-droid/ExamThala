@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { authHeaders, getRequiredEnv, loginAdmin, uniqueSuffix } from './helpers';
+import {
+  assertNonEmptyString,
+  authHeaders,
+  expectApiStatus,
+  getRequiredEnv,
+  loginAdmin,
+  publishThroughWorkflow,
+  readJsonWithStatus,
+  uniqueSuffix,
+} from './helpers';
 
 test.describe('Content CMS & Public Portal Persistence', () => {
   test('creates, approves, publishes bilingual content and verifies draft isolation + reload persistence', async ({
@@ -16,7 +25,7 @@ test.describe('Content CMS & Public Portal Persistence', () => {
       const session = await loginAdmin(api, email, password);
       const headers = authHeaders(session.accessToken);
 
-      // 1. Category (create as draft, confirm hidden from public, then publish)
+      // 1. Category (create as draft, confirm hidden publicly, verify invalid transition rejected, then publish via workflow)
       const catSlug = `ci-cat-${suffix}`;
       const catRes = await api.post('/api/v1/admin/categories', {
         headers,
@@ -30,19 +39,34 @@ test.describe('Content CMS & Public Portal Persistence', () => {
           editorialStatus: 'draft',
         },
       });
-      expect(catRes.status()).toBe(201);
-      const category = (await catRes.json()) as { id: string };
+      const category = await readJsonWithStatus<{ id: string }>(
+        catRes,
+        201,
+        'POST',
+        '/api/v1/admin/categories',
+      );
+      const categoryId = assertNonEmptyString(category.id, 'category.id');
 
-      const publicCatsDraft = await (await api.get('/api/v1/public/categories')).json();
-      expect(publicCatsDraft.some((c: { slug: string }) => c.slug === catSlug)).toBe(false);
+      const publicCatsRes = await api.get('/api/v1/public/categories');
+      const publicCatsDraft = await readJsonWithStatus<Array<{ slug: string }>>(
+        publicCatsRes,
+        200,
+        'GET',
+        '/api/v1/public/categories',
+      );
+      expect(publicCatsDraft.some((c) => c.slug === catSlug)).toBe(false);
 
-      const pubCat = await api.patch(`/api/v1/admin/categories/${category.id}/editorial-status`, {
+      // Verify EditorialWorkflowService still blocks direct draft -> published jump
+      const directPubEndpoint = `/api/v1/admin/categories/${categoryId}/editorial-status`;
+      const directPubRes = await api.patch(directPubEndpoint, {
         headers,
-        data: { nextStatus: 'published', comment: 'CI approval' },
+        data: { nextStatus: 'published', comment: 'Should be rejected' },
       });
-      expect(pubCat.status()).toBe(200);
+      await expectApiStatus(directPubRes, 409, 'PATCH', `${directPubEndpoint} (invalid jump)`);
 
-      // 2. Recruiting Body
+      await publishThroughWorkflow(api, headers, 'categories', categoryId, 'CI category');
+
+      // 2. Recruiting Body (draft -> pending_review -> approved -> published)
       const bodySlug = `ci-body-${suffix}`;
       const bodyRes = await api.post('/api/v1/admin/recruiting-bodies', {
         headers,
@@ -54,13 +78,19 @@ test.describe('Content CMS & Public Portal Persistence', () => {
           jurisdiction: 'state',
           stateName: 'Tamil Nadu',
           officialPortalUrl: 'https://www.tnpsc.gov.in',
-          editorialStatus: 'published',
+          editorialStatus: 'draft',
         },
       });
-      expect(bodyRes.status()).toBe(201);
-      const body = (await bodyRes.json()) as { id: string };
+      const body = await readJsonWithStatus<{ id: string }>(
+        bodyRes,
+        201,
+        'POST',
+        '/api/v1/admin/recruiting-bodies',
+      );
+      const bodyId = assertNonEmptyString(body.id, 'recruitingBody.id');
+      await publishThroughWorkflow(api, headers, 'recruiting-bodies', bodyId, 'CI recruiting body');
 
-      // 3. Examination (graduate level — verifies Phase 8A VALID_EXAM_LEVELS fix end-to-end!)
+      // 3. Examination (graduate level — draft isolated publicly until workflow publication)
       const examSlug = `ci-exam-${suffix}`;
       const examRes = await api.post('/api/v1/admin/examinations', {
         headers,
@@ -69,8 +99,8 @@ test.describe('Content CMS & Public Portal Persistence', () => {
           title: `CI Combined Exam ${suffix}`,
           tamilTitle: 'ஒருங்கிணைந்த தேர்வு',
           shortCode: 'CICE',
-          categoryId: category.id,
-          recruitingBodyId: body.id,
+          categoryId,
+          recruitingBodyId: bodyId,
           level: 'graduate',
           summary: 'Automated verification exam record.',
           eligibilitySummary: 'Any recognized graduate degree.',
@@ -82,28 +112,30 @@ test.describe('Content CMS & Public Portal Persistence', () => {
           featured: true,
         },
       });
-      expect(examRes.status()).toBe(201);
-      const exam = (await examRes.json()) as { id: string };
+      const exam = await readJsonWithStatus<{ id: string }>(
+        examRes,
+        201,
+        'POST',
+        '/api/v1/admin/examinations',
+      );
+      const examId = assertNonEmptyString(exam.id, 'examination.id');
 
       // Draft exam must return 404 publicly
-      const hiddenExam = await api.get(`/api/v1/public/examinations/${examSlug}`);
-      expect(hiddenExam.status()).toBe(404);
+      const hiddenExamEndpoint = `/api/v1/public/examinations/${examSlug}`;
+      const hiddenExam = await api.get(hiddenExamEndpoint);
+      await expectApiStatus(hiddenExam, 404, 'GET', hiddenExamEndpoint);
 
-      const pubExam = await api.patch(`/api/v1/admin/examinations/${exam.id}/editorial-status`, {
-        headers,
-        data: { nextStatus: 'published', comment: 'CI approval' },
-      });
-      expect(pubExam.status()).toBe(200);
+      await publishThroughWorkflow(api, headers, 'examinations', examId, 'CI examination');
 
-      // 4. Notification linked to published exam
+      // 4. Notification linked to published exam (draft -> workflow -> published)
       const notifSlug = `ci-notif-${suffix}`;
       const notifRes = await api.post('/api/v1/admin/notifications', {
         headers,
         data: {
           slug: notifSlug,
-          examinationId: exam.id,
-          categoryId: category.id,
-          recruitingBodyId: body.id,
+          examinationId: examId,
+          categoryId,
+          recruitingBodyId: bodyId,
           title: `CI Recruitment Notice ${suffix}`,
           tamilTitle: 'ஆட்சேர்ப்பு அறிவிப்பு',
           summary: 'Automated verification notification.',
@@ -116,11 +148,18 @@ test.describe('Content CMS & Public Portal Persistence', () => {
           applicationFeeSummary: 'Rs. 100',
           importantLinks: [],
           recruitmentStatus: 'active',
-          editorialStatus: 'published',
+          editorialStatus: 'draft',
           closingSoon: false,
         },
       });
-      expect(notifRes.status()).toBe(201);
+      const notification = await readJsonWithStatus<{ id: string }>(
+        notifRes,
+        201,
+        'POST',
+        '/api/v1/admin/notifications',
+      );
+      const notifId = assertNonEmptyString(notification.id, 'notification.id');
+      await publishThroughWorkflow(api, headers, 'notifications', notifId, 'CI notification');
 
       // 5. Public browser display & persistence after reload
       await page.goto(`/exams/${examSlug}`);

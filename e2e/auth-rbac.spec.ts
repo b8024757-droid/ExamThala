@@ -1,17 +1,25 @@
 import { expect, test } from '@playwright/test';
-import { authHeaders, fetchCsrfToken, getRequiredEnv, loginAdmin, uniqueSuffix } from './helpers';
+import {
+  authHeaders,
+  expectApiStatus,
+  fetchCsrfToken,
+  getRequiredEnv,
+  loginAdmin,
+  readJsonWithStatus,
+  uniqueSuffix,
+} from './helpers';
 
 test.describe('Authentication, Sessions & RBAC', () => {
   test('rejects invalid login and unauthenticated admin API access', async ({ request }) => {
     const email = getRequiredEnv('E2E_ADMIN_EMAIL');
 
     const unauth = await request.get('/api/v1/admin/users');
-    expect([401, 403]).toContain(unauth.status());
+    await expectApiStatus(unauth, [401, 403], 'GET', '/api/v1/admin/users');
 
     const invalid = await request.post('/api/v1/auth/login', {
       data: { email, password: 'WrongPassword!1234' },
     });
-    expect(invalid.status()).toBe(401);
+    await expectApiStatus(invalid, 401, 'POST', '/api/v1/auth/login');
   });
 
   test('logs in via UI, persists public navigation, protects admin routes, and logs out', async ({
@@ -20,7 +28,7 @@ test.describe('Authentication, Sessions & RBAC', () => {
     const email = getRequiredEnv('E2E_ADMIN_EMAIL');
     const password = getRequiredEnv('E2E_ADMIN_PASSWORD');
 
-    // Unauthenticated access to /admin redirects to /admin/login
+    // Unauthenticated access to /admin/seo redirects to /admin/login with return path
     await page.goto('/admin/seo');
     await expect(page).toHaveURL(/\/admin\/login/);
 
@@ -31,8 +39,18 @@ test.describe('Authentication, Sessions & RBAC', () => {
     await expect(submitButton).toContainText(/sign in/i);
     await submitButton.click();
 
-    await expect(page).toHaveURL(/\/admin/);
-    await expect(page.getByRole('heading', { name: /dashboard|overview/i }).first()).toBeVisible();
+    // AdminLoginPage honors requestedFrom=/admin/seo after sign-in
+    await expect(page).not.toHaveURL(/\/admin\/login/);
+    await expect(page).toHaveURL(/\/admin\/seo$/);
+    await expect(page.getByRole('heading', { level: 1, name: /seo management/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /seo & opengraph metadata/i })).toBeVisible();
+
+    // Verify authenticated dashboard route and live summary rendering
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/admin\/?$/);
+    await expect(page.getByRole('heading', { level: 1, name: /dashboard overview/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /welcome back/i })).toBeVisible();
+    await expect(page.getByText('Published Exams')).toBeVisible();
 
     // Ensure JWT access token is NOT persisted in localStorage or sessionStorage
     const storedTokenKeys = await page.evaluate(() => {
@@ -59,22 +77,30 @@ test.describe('Authentication, Sessions & RBAC', () => {
 
       // Refresh WITHOUT X-XSRF-TOKEN must be rejected by CSRF filter
       const missingCsrf = await adminCtx.post('/api/v1/auth/refresh');
-      expect(missingCsrf.status()).toBe(403);
+      await expectApiStatus(missingCsrf, 403, 'POST', '/api/v1/auth/refresh (no CSRF)');
 
       // Refresh WITH valid CSRF token rotates refresh cookie & issues new access token
       const refreshed = await adminCtx.post('/api/v1/auth/refresh', {
         headers: { 'X-XSRF-TOKEN': session.csrfToken },
       });
-      expect(refreshed.status()).toBe(200);
-      const refreshedBody = (await refreshed.json()) as { accessToken: string };
+      const refreshedBody = await readJsonWithStatus<{ accessToken: string }>(
+        refreshed,
+        200,
+        'POST',
+        '/api/v1/auth/refresh',
+      );
       expect(refreshedBody.accessToken).toBeTruthy();
 
       // Look up CONTENT_EDITOR roleId dynamically from RBAC endpoint
       const rolesRes = await adminCtx.get('/api/v1/admin/roles', {
         headers: authHeaders(refreshedBody.accessToken),
       });
-      expect(rolesRes.status()).toBe(200);
-      const roles = (await rolesRes.json()) as Array<{ id: string; code: string }>;
+      const roles = await readJsonWithStatus<Array<{ id: string; code: string }>>(
+        rolesRes,
+        200,
+        'GET',
+        '/api/v1/admin/roles',
+      );
       const editorRole = roles.find((r) => r.code === 'CONTENT_EDITOR');
       expect(editorRole, 'CONTENT_EDITOR role must exist from Flyway V2 seed').toBeTruthy();
 
@@ -91,11 +117,10 @@ test.describe('Authentication, Sessions & RBAC', () => {
           roleId: editorRole!.id,
         },
       });
-      expect(inviteRes.status(), 'Super Admin invite should succeed').toBe(201);
-      const inviteBody = (await inviteRes.json()) as {
+      const inviteBody = await readJsonWithStatus<{
         user: { id: string };
         invitationToken: string;
-      };
+      }>(inviteRes, 201, 'POST', '/api/v1/admin/users/invite');
       expect(inviteBody.invitationToken).toBeTruthy();
 
       // Accept invitation
@@ -105,7 +130,7 @@ test.describe('Authentication, Sessions & RBAC', () => {
           password: editorPassword,
         },
       });
-      expect(acceptRes.status()).toBe(200);
+      await expectApiStatus(acceptRes, 200, 'POST', '/api/v1/invitations/accept');
 
       // Login as Content Editor
       const editorSession = await loginAdmin(editorCtx, editorEmail, editorPassword);
@@ -114,31 +139,32 @@ test.describe('Authentication, Sessions & RBAC', () => {
       const forbiddenUsers = await editorCtx.get('/api/v1/admin/users', {
         headers: authHeaders(editorSession.accessToken),
       });
-      expect(forbiddenUsers.status()).toBe(403);
+      await expectApiStatus(forbiddenUsers, 403, 'GET', '/api/v1/admin/users (editor)');
 
       const forbiddenSeo = await editorCtx.get('/api/v1/admin/seo', {
         headers: authHeaders(editorSession.accessToken),
       });
-      expect(forbiddenSeo.status()).toBe(403);
+      await expectApiStatus(forbiddenSeo, 403, 'GET', '/api/v1/admin/seo (editor)');
 
       // Suspend editor account and verify immediate session invalidation
-      const suspendRes = await adminCtx.patch(`/api/v1/admin/users/${inviteBody.user.id}/status`, {
+      const suspendEndpoint = `/api/v1/admin/users/${inviteBody.user.id}/status`;
+      const suspendRes = await adminCtx.patch(suspendEndpoint, {
         headers: authHeaders(refreshedBody.accessToken),
         data: { status: 'suspended' },
       });
-      expect(suspendRes.status()).toBe(200);
+      await expectApiStatus(suspendRes, 200, 'PATCH', suspendEndpoint);
 
       const afterSuspend = await editorCtx.get('/api/v1/auth/me', {
         headers: authHeaders(editorSession.accessToken),
       });
-      expect([401, 403]).toContain(afterSuspend.status());
+      await expectApiStatus(afterSuspend, [401, 403], 'GET', '/api/v1/auth/me (suspended)');
 
       // Logout admin cleanly with CSRF header
       const latestCsrf = await fetchCsrfToken(adminCtx);
       const logoutRes = await adminCtx.post('/api/v1/auth/logout', {
         headers: { 'X-XSRF-TOKEN': latestCsrf },
       });
-      expect(logoutRes.status()).toBe(204);
+      await expectApiStatus(logoutRes, 204, 'POST', '/api/v1/auth/logout');
     } finally {
       await adminCtx.dispose();
       await editorCtx.dispose();
