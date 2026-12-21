@@ -168,7 +168,13 @@ test.describe('Content CMS & Public Portal Persistence', () => {
       await expect(page.getByText(`CI Combined Exam ${suffix}`)).toBeVisible();
 
       await page.goto(`/notifications/${notifSlug}`);
-      await expect(page.getByText(`CI Recruitment Notice ${suffix}`)).toBeVisible();
+      await expect(
+        page.getByRole('heading', {
+          name: `CI Recruitment Notice ${suffix}`,
+          level: 1,
+          exact: true,
+        })
+      ).toBeVisible();
     } finally {
       await api.dispose();
     }
