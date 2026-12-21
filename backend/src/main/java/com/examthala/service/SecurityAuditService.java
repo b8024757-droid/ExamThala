@@ -13,8 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Append-only security audit event writer.
- * Runs in REQUIRES_NEW so failed logins, token reuse detections, and denied actions
- * are durably recorded even when the caller's transaction rolls back.
+ * Use the {@code *InTransaction} ({@code Propagation.REQUIRED}) methods for successful
+ * state-changing operations so audit rows commit atomically with the business transaction
+ * and can reference newly inserted uncommitted user rows under foreign-key constraints.
+ * Use the default ({@code Propagation.REQUIRES_NEW}) methods for failures, lockouts,
+ * token reuse detections, and denied actions so they are durably recorded even when the
+ * caller's transaction rolls back.
  * Never record passwords, JWTs, refresh tokens, or invitation secrets in summaries.
  */
 @Service
@@ -37,6 +41,67 @@ public class SecurityAuditService {
             String summary,
             HttpServletRequest request
     ) {
+        writeForCurrentActor(eventType, entityType, entityId, targetUserId, outcome, summary, request);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void recordForCurrentActorInTransaction(
+            String eventType,
+            String entityType,
+            String entityId,
+            String targetUserId,
+            String outcome,
+            String summary,
+            HttpServletRequest request
+    ) {
+        writeForCurrentActor(eventType, entityType, entityId, targetUserId, outcome, summary, request);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordWithExplicitActor(
+            String actorUserId,
+            String actorEmail,
+            String actorRole,
+            String eventType,
+            String entityType,
+            String entityId,
+            String targetUserId,
+            String outcome,
+            String summary,
+            HttpServletRequest request
+    ) {
+        writeWithExplicitActor(
+                actorUserId, actorEmail, actorRole, eventType, entityType, entityId,
+                targetUserId, outcome, summary, request);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void recordWithExplicitActorInTransaction(
+            String actorUserId,
+            String actorEmail,
+            String actorRole,
+            String eventType,
+            String entityType,
+            String entityId,
+            String targetUserId,
+            String outcome,
+            String summary,
+            HttpServletRequest request
+    ) {
+        writeWithExplicitActor(
+                actorUserId, actorEmail, actorRole, eventType, entityType, entityId,
+                targetUserId, outcome, summary, request);
+    }
+
+    private void writeForCurrentActor(
+            String eventType,
+            String entityType,
+            String entityId,
+            String targetUserId,
+            String outcome,
+            String summary,
+            HttpServletRequest request
+    ) {
         AuthenticatedUser actor = resolveCurrentActor();
         SecurityAuditEvent event = new SecurityAuditEvent();
         if (actor != null) {
@@ -47,8 +112,7 @@ public class SecurityAuditService {
         populateAndSave(event, eventType, entityType, entityId, targetUserId, outcome, summary, request);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void recordWithExplicitActor(
+    private void writeWithExplicitActor(
             String actorUserId,
             String actorEmail,
             String actorRole,

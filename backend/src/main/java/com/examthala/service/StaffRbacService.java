@@ -169,7 +169,7 @@ public class StaffRbacService {
         newUser.setStatusEnum(UserStatus.INVITED);
         newUser.setFailedLoginAttempts(0);
         newUser.setTokenVersion(0);
-        newUser = userRepository.save(newUser);
+        newUser = userRepository.saveAndFlush(newUser);
 
         User inviter = userRepository.findById(actor.getId()).orElse(null);
         UserRole assignment = new UserRole(newUser, targetRole, true);
@@ -188,7 +188,7 @@ public class StaffRbacService {
         invitation.setDeliveryMode(DELIVERY_MODE_MANUAL);
         invitation = invitationRepository.save(invitation);
 
-        securityAuditService.recordForCurrentActor(
+        securityAuditService.recordForCurrentActorInTransaction(
                 "STAFF_INVITED", "user", newUser.getId(), newUser.getId(),
                 "SUCCESS",
                 "Invited staff member with role " + targetRole.getCode() + " (" + DELIVERY_MODE_MANUAL + ").",
@@ -249,7 +249,7 @@ public class StaffRbacService {
         List<UserRole> roles = userRoleRepository.findByUserIdWithRolesAndPermissions(user.getId());
         String roleCode = roles.isEmpty() ? null : roles.getFirst().getRole().getCode();
 
-        securityAuditService.recordWithExplicitActor(
+        securityAuditService.recordWithExplicitActorInTransaction(
                 user.getId(), user.getEmail(), roleCode,
                 "INVITATION_ACCEPTED", "user", user.getId(), user.getId(),
                 "SUCCESS", "Invited staff account activated.", httpRequest);
@@ -265,7 +265,7 @@ public class StaffRbacService {
         if (revokedCount == 0) {
             throw new ConflictException("NO_PENDING_INVITATION", "No pending invitations found for this staff member.");
         }
-        securityAuditService.recordForCurrentActor(
+        securityAuditService.recordForCurrentActorInTransaction(
                 "INVITATION_REVOKED", "user", user.getId(), user.getId(),
                 "SUCCESS", "Revoked " + revokedCount + " pending staff invitation(s).", httpRequest);
     }
@@ -312,7 +312,7 @@ public class StaffRbacService {
         userRepository.save(user);
         refreshTokenRepository.revokeAllForUser(user.getId(), Instant.now(), "role_changed");
 
-        securityAuditService.recordForCurrentActor(
+        securityAuditService.recordForCurrentActorInTransaction(
                 "USER_ROLE_UPDATED", "user", user.getId(), user.getId(),
                 "SUCCESS", "Updated role to " + targetRole.getCode() + " and invalidated active sessions.", httpRequest);
 
@@ -369,7 +369,7 @@ public class StaffRbacService {
             userRepository.save(user);
         }
 
-        securityAuditService.recordForCurrentActor(
+        securityAuditService.recordForCurrentActorInTransaction(
                 "USER_STATUS_UPDATED", "user", user.getId(), user.getId(),
                 "SUCCESS", "Account status updated to " + targetStatus.getValue() + ".", httpRequest);
 
@@ -447,7 +447,7 @@ public class StaffRbacService {
             refreshTokenRepository.revokeAllForUsers(affectedUserIds, Instant.now(), "permissions_changed");
         }
 
-        securityAuditService.recordForCurrentActor(
+        securityAuditService.recordForCurrentActorInTransaction(
                 "ROLE_PERMISSIONS_UPDATED", "role", role.getId(), null,
                 "SUCCESS",
                 "Updated permissions for role " + role.getCode() + " (" + matched.size() + " permissions) and invalidated affected sessions.",

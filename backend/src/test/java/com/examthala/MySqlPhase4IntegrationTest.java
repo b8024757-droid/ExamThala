@@ -11,10 +11,12 @@ import com.examthala.dto.cbt.QuestionRequest;
 import com.examthala.dto.cbt.SaveAttemptResponseRequest;
 import com.examthala.dto.cbt.StartAttemptRequest;
 import com.examthala.dto.cbt.SubmitAttemptRequest;
+import com.examthala.entity.AttemptQuestionOrder;
 import com.examthala.entity.Category;
 import com.examthala.entity.Examination;
 import com.examthala.entity.RecruitingBody;
 import com.examthala.exception.ForbiddenException;
+import com.examthala.repository.AttemptQuestionOrderRepository;
 import com.examthala.repository.CategoryRepository;
 import com.examthala.repository.ExaminationRepository;
 import com.examthala.repository.RecruitingBodyRepository;
@@ -24,7 +26,9 @@ import com.examthala.service.MockTestManagementService;
 import com.examthala.service.QuestionBankService;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +55,7 @@ class MySqlPhase4IntegrationTest {
     @Autowired private QuestionBankService questionBankService;
     @Autowired private MockTestManagementService mockTestService;
     @Autowired private CbtAttemptEngineService attemptEngineService;
+    @Autowired private AttemptQuestionOrderRepository questionOrderRepository;
     @Autowired private DailyPracticeAndIssueService dailyPracticeService;
 
     @Test
@@ -110,13 +115,32 @@ class MySqlPhase4IntegrationTest {
                 null, "verified", null, null, false
         ));
 
+        String optCId = UUID.randomUUID().toString();
+        String optDId = UUID.randomUUID().toString();
+        var createdQ2 = questionBankService.createQuestion(new QuestionRequest(
+                exam.getId(), "History", "Sangam Age", "easy", "bilingual", "manual",
+                null, null,
+                "Which dynasty ruled the Chola heartland?",
+                "சோழ மண்டலத்தை ஆண்ட வம்சம் எது?",
+                List.of(
+                        new AnswerOptionDto(optCId, "A", "Cholas", "சோழர்கள்"),
+                        new AnswerOptionDto(optDId, "B", "Mauryas", "மௌரியர்கள்")
+                ),
+                optCId, "Cholas ruled Thanjavur.", "சோழர்கள் தஞ்சாவூரை ஆண்டனர்.",
+                BigDecimal.valueOf(2.00), BigDecimal.valueOf(0.50),
+                null, "verified", null, null, false
+        ));
+
         var mockTest = mockTestService.createMockTest(new MockTestRequest(
                 "cbt-mock-" + suffix, "CBT Mock Test", "தமிழ் மாதிரித் தேர்வு",
-                "Integration mock test", exam.getId(), "Polity", "Constitution",
+                "Integration mock test", exam.getId(), "General Studies", "Mixed",
                 "easy", "bilingual", "full_length", false,
                 30, true, true, BigDecimal.valueOf(2.00), BigDecimal.valueOf(0.50),
                 true, true, true, true, null, null, null,
-                List.of(new MockTestSectionDto(null, "Polity Section", "Polity", List.of(createdQ.id())))
+                List.of(
+                        new MockTestSectionDto(null, "Polity Section", "Polity", List.of(createdQ.id())),
+                        new MockTestSectionDto(null, "History Section", "History", List.of(createdQ2.id()))
+                )
         ));
 
         var published = mockTestService.publishVersion(mockTest.id(), mockTest.activeVersionId());
@@ -143,20 +167,63 @@ class MySqlPhase4IntegrationTest {
                 .isInstanceOf(ForbiddenException.class);
 
         var start = attemptEngineService.startAttempt(published.id(), new StartAttemptRequest("timed", "bilingual"));
-        assertThat(start.questions()).hasSize(1);
-        assertThat(start.questions().get(0).textEn()).isEqualTo("Original immutable question stem in English?");
-        assertThat(start.questions().get(0).textTa()).isEqualTo("அசல் கேள்வி உரை தமிழில்?");
+        assertThat(start.questions()).hasSize(2);
+        var q1Payload = start.questions().stream()
+                .filter(q -> q.id().equals(createdQ.id()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(q1Payload.textEn()).isEqualTo("Original immutable question stem in English?");
+        assertThat(q1Payload.textTa()).isEqualTo("அசல் கேள்வி உரை தமிழில்?");
+
+        List<AttemptQuestionOrder> persistedOrders =
+                questionOrderRepository.findByAttemptIdOrderByQuestionOrderAsc(start.attempt().id());
+        assertThat(persistedOrders).hasSize(2);
+        assertThat(persistedOrders).allSatisfy(row -> assertThat(row.getSectionId()).isNotBlank());
+        Map<String, String> sectionIdByQuestion = persistedOrders.stream()
+                .collect(Collectors.toMap(AttemptQuestionOrder::getQuestionId, AttemptQuestionOrder::getSectionId));
+        assertThat(sectionIdByQuestion.get(createdQ.id()))
+                .isNotEqualTo(sectionIdByQuestion.get(createdQ2.id()));
 
         attemptEngineService.saveResponse(
                 start.attempt().id(), start.attemptToken(), createdQ.id(),
                 new SaveAttemptResponseRequest(optAId, "answered", 15));
+        attemptEngineService.saveResponse(
+                start.attempt().id(), start.attemptToken(), createdQ2.id(),
+                new SaveAttemptResponseRequest(optDId, "answered", 10));
 
         var result = attemptEngineService.submitAttempt(
                 start.attempt().id(), start.attemptToken(), new SubmitAttemptRequest("manual"));
-        // Scored against immutable snapshot (optAId was original correct answer)
+        // Scored against immutable snapshots: Q1 correct (+2.00), Q2 wrong (-0.50) => 1.50 / 4.00
         assertThat(result.correctCount()).isEqualTo(1);
-        assertThat(result.finalScore()).isEqualByComparingTo("2.00");
-        assertThat(result.reviewedQuestions()).hasSize(1);
-        assertThat(result.reviewedQuestions().get(0).explanationTa()).isEqualTo("சட்டத்தின் முன் சமத்துவம்.");
+        assertThat(result.wrongCount()).isEqualTo(1);
+        assertThat(result.unattemptedCount()).isZero();
+        assertThat(result.finalScore()).isEqualByComparingTo("1.50");
+        assertThat(result.reviewedQuestions()).hasSize(2);
+        var reviewedQ1 = result.reviewedQuestions().stream()
+                .filter(r -> r.questionId().equals(createdQ.id()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(reviewedQ1.explanationTa()).isEqualTo("சட்டத்தின் முன் சமத்துவம்.");
+
+        assertThat(result.sectionBreakdown()).hasSize(2);
+        var polityPerf = result.sectionBreakdown().stream()
+                .filter(s -> s.sectionId().equals(sectionIdByQuestion.get(createdQ.id())))
+                .findFirst()
+                .orElseThrow();
+        assertThat(polityPerf.title()).isEqualTo("Polity Section");
+        assertThat(polityPerf.totalQuestions()).isEqualTo(1);
+        assertThat(polityPerf.correctCount()).isEqualTo(1);
+        assertThat(polityPerf.wrongCount()).isZero();
+        assertThat(polityPerf.score()).isEqualByComparingTo("2.00");
+
+        var historyPerf = result.sectionBreakdown().stream()
+                .filter(s -> s.sectionId().equals(sectionIdByQuestion.get(createdQ2.id())))
+                .findFirst()
+                .orElseThrow();
+        assertThat(historyPerf.title()).isEqualTo("History Section");
+        assertThat(historyPerf.totalQuestions()).isEqualTo(1);
+        assertThat(historyPerf.correctCount()).isZero();
+        assertThat(historyPerf.wrongCount()).isEqualTo(1);
+        assertThat(historyPerf.score()).isEqualByComparingTo("-0.50");
     }
 }

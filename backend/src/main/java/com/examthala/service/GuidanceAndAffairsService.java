@@ -39,7 +39,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -706,7 +705,6 @@ public class GuidanceAndAffairsService {
         int phaseOrder = 1;
         for (RoadmapPhaseDto dto : phases) {
             RoadmapPhase phase = new RoadmapPhase();
-            phase.setId(UUID.randomUUID().toString());
             phase.setRoadmap(roadmap);
             phase.setPhaseOrder(phaseOrder++);
             phase.setPhaseNumber(dto.phaseNumber());
@@ -716,7 +714,6 @@ public class GuidanceAndAffairsService {
             int objOrder = 1;
             for (String objText : dto.objectives()) {
                 RoadmapPhaseObjective obj = new RoadmapPhaseObjective();
-                obj.setId(UUID.randomUUID().toString());
                 obj.setPhase(phase);
                 obj.setItemOrder(objOrder++);
                 obj.setObjectiveText(queryHelper.trimRequired(objText, "Objective"));
@@ -726,7 +723,6 @@ public class GuidanceAndAffairsService {
             int resOrder = 1;
             for (String resLabel : dto.recommendedResources()) {
                 RoadmapPhaseResource res = new RoadmapPhaseResource();
-                res.setId(UUID.randomUUID().toString());
                 res.setPhase(phase);
                 res.setItemOrder(resOrder++);
                 res.setResourceLabel(queryHelper.trimRequired(resLabel, "Recommended resource"));
@@ -744,7 +740,6 @@ public class GuidanceAndAffairsService {
         int order = 1;
         for (String tacticText : tactics) {
             StrategyTactic tactic = new StrategyTactic();
-            tactic.setId(UUID.randomUUID().toString());
             tactic.setStrategy(strategy);
             tactic.setTacticOrder(order++);
             tactic.setTacticText(queryHelper.trimRequired(tacticText, "Tactic"));
@@ -814,7 +809,6 @@ public class GuidanceAndAffairsService {
         int relOrder = 1;
         for (String examLabel : request.examRelevance()) {
             CurrentAffairsExamRelevance rel = new CurrentAffairsExamRelevance();
-            rel.setId(UUID.randomUUID().toString());
             rel.setArticle(article);
             rel.setItemOrder(relOrder++);
             rel.setExamLabel(queryHelper.trimRequired(examLabel, "Exam relevance label"));
@@ -823,7 +817,6 @@ public class GuidanceAndAffairsService {
         int paraOrder = 1;
         for (String paraText : request.bodyParagraphs()) {
             CurrentAffairsParagraph paragraph = new CurrentAffairsParagraph();
-            paragraph.setId(UUID.randomUUID().toString());
             paragraph.setArticle(article);
             paragraph.setParagraphOrder(paraOrder++);
             paragraph.setBodyText(queryHelper.trimRequired(paraText, "Body paragraph"));
@@ -832,7 +825,6 @@ public class GuidanceAndAffairsService {
         int takeOrder = 1;
         for (String takeawayText : request.keyTakeaways()) {
             CurrentAffairsTakeaway takeaway = new CurrentAffairsTakeaway();
-            takeaway.setId(UUID.randomUUID().toString());
             takeaway.setArticle(article);
             takeaway.setTakeawayOrder(takeOrder++);
             takeaway.setTakeawayText(queryHelper.trimRequired(takeawayText, "Key takeaway"));

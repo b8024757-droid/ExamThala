@@ -3,6 +3,8 @@ package com.examthala.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -80,7 +82,7 @@ class SuperAdminBootstrapServiceTest {
         when(userRoleRepository.countActiveUsersByRoleCode("SUPER_ADMIN")).thenReturn(0L);
         when(userRepository.existsByEmailIgnoreCase("root@examthala.example")).thenReturn(false);
         when(roleRepository.findByCode("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             u.setId("u-root");
             return u;
@@ -92,5 +94,9 @@ class SuperAdminBootstrapServiceTest {
         assertThat(lock.getCompletedAt()).isNotNull();
         assertThat(lock.getCompletedByUserId()).isEqualTo("u-root");
         verify(userRoleRepository).save(any());
+        verify(securityAuditService).recordWithExplicitActorInTransaction(
+                eq("u-root"), eq("root@examthala.example"), eq("SUPER_ADMIN"),
+                eq("SUPER_ADMIN_BOOTSTRAPPED"), eq("user"), eq("u-root"), eq("u-root"),
+                eq("SUCCESS"), any(String.class), isNull());
     }
 }

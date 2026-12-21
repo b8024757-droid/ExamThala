@@ -3,6 +3,7 @@ package com.examthala.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.examthala.dto.cbt.SaveAttemptResponseRequest;
@@ -49,6 +50,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -126,6 +128,34 @@ class CbtAttemptEngineServiceTest {
                 .doesNotContain("correctOptionId", "explanationEn", "explanationTa", "extractionWarning", "verificationStatus");
         assertThat(version.isLockedByAttempts()).isTrue();
         assertThat(version.getAttemptCount()).isEqualTo(1);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<AttemptQuestionOrder>> orderCaptor = ArgumentCaptor.forClass(List.class);
+        verify(questionOrderRepository).saveAll(orderCaptor.capture());
+        assertThat(orderCaptor.getValue()).hasSize(1);
+        assertThat(orderCaptor.getValue().getFirst().getSectionId()).isEqualTo("sec-1");
+    }
+
+    @Test
+    void startAttemptRejectsSnapshotWithMissingOrUnknownSection() {
+        MockTest mockTest = buildPublishedMockTest();
+        TestVersion version = buildVersion(mockTest, true, true, false, false, true);
+
+        when(mockTestRepository.findById("mt-1")).thenReturn(Optional.of(mockTest));
+        when(testVersionRepository.findByIdForUpdate("ver-1")).thenReturn(Optional.of(version));
+        when(snapshotRepository.findByTestVersionIdOrderByQuestionOrderAsc("ver-1"))
+                .thenReturn(List.of(buildSnapshot("ver-1", null, "q-1", 1, "Polity", "opt-a", "Missing section")));
+
+        assertThatThrownBy(() -> engine.startAttempt("mt-1", new StartAttemptRequest("timed", "en")))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("section");
+
+        when(snapshotRepository.findByTestVersionIdOrderByQuestionOrderAsc("ver-1"))
+                .thenReturn(List.of(buildSnapshot("ver-1", "unknown-sec", "q-1", 1, "Polity", "opt-a", "Unknown section")));
+
+        assertThatThrownBy(() -> engine.startAttempt("mt-1", new StartAttemptRequest("timed", "en")))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("section");
     }
 
     @Test
@@ -375,6 +405,7 @@ class CbtAttemptEngineServiceTest {
         row.setId("ord-" + qId);
         row.setAttemptId(attemptId);
         row.setQuestionId(qId);
+        row.setSectionId("sec-1");
         row.setQuestionOrder(order);
         return row;
     }

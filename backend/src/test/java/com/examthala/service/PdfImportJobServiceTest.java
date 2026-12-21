@@ -46,6 +46,8 @@ class PdfImportJobServiceTest {
             PdfImportJobOcrPageRepository ocrRepo,
             PdfImportExtractedQuestionRepository extRepo,
             QuestionRepository qRepo,
+            TaxonomyAndExamService examService,
+            PdfUploadValidator validator,
             PdfStorageService storage,
             PdfExtractionWorker worker,
             AuditLogService audit
@@ -67,7 +69,7 @@ class PdfImportJobServiceTest {
                 jobRepo, ocrRepo, extRepo, qRepo, examService, validator, storage, worker,
                 new QuestionDuplicateDetector(), new PdfImportMapper(), new CbtMapper(JsonMapper.builder().build()), queryHelper, audit
         );
-        return new Fixture(service, jobRepo, ocrRepo, extRepo, qRepo, storage, worker, audit);
+        return new Fixture(service, jobRepo, ocrRepo, extRepo, qRepo, examService, validator, storage, worker, audit);
     }
 
     private PdfImportJob readyJob(String id) {
@@ -124,6 +126,64 @@ class PdfImportJobServiceTest {
         assertThatThrownBy(() -> f.service().createImportJob(file, "exam-1", "History", "en", false))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Copyright");
+    }
+
+    @Test
+    void createImportJobLeavesEntityIdForHibernateUsesOpaqueStorageKeyAndDispatchesGeneratedId() {
+        Fixture f = createFixture();
+        Examination exam = new Examination();
+        exam.setId("exam-1");
+        byte[] content = "%PDF-1.7 test".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "paper.pdf", "application/pdf", content);
+        PdfUploadValidator.ValidatedPdf validated = new PdfUploadValidator.ValidatedPdf(
+                "paper.pdf", "paper.pdf", "application/pdf", content.length,
+                new BigDecimal("0.01"), "a".repeat(64), 1, content);
+        String generatedJobId = "generated-job-uuid";
+
+        when(f.examService().findExaminationOrThrow("exam-1")).thenReturn(exam);
+        when(f.validator().validate(file)).thenReturn(validated);
+        when(f.storage().store(any(String.class), any(byte[].class))).thenAnswer(inv -> {
+            String storageRef = inv.getArgument(0);
+            assertThat(UUID.fromString(storageRef)).isNotNull();
+            return "2026/12/" + storageRef + ".pdf";
+        });
+        when(f.jobRepo().saveAndFlush(any(PdfImportJob.class))).thenAnswer(inv -> {
+            PdfImportJob job = inv.getArgument(0);
+            assertThat(job.getId()).isNull();
+            job.setId(generatedJobId);
+            return job;
+        });
+
+        var response = f.service().createImportJob(file, "exam-1", "History", "en", true);
+
+        ArgumentCaptor<String> storageRefCap = ArgumentCaptor.forClass(String.class);
+        verify(f.storage()).store(storageRefCap.capture(), any(byte[].class));
+        assertThat(response.id()).isEqualTo(generatedJobId);
+        assertThat(storageRefCap.getValue()).isNotEqualTo(generatedJobId);
+        verify(f.worker()).processJobAsync(generatedJobId);
+    }
+
+    @Test
+    void createImportJobDeletesStoredFileWhenPersistenceFails() {
+        Fixture f = createFixture();
+        Examination exam = new Examination();
+        exam.setId("exam-1");
+        byte[] content = "%PDF-1.7 test".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "paper.pdf", "application/pdf", content);
+        PdfUploadValidator.ValidatedPdf validated = new PdfUploadValidator.ValidatedPdf(
+                "paper.pdf", "paper.pdf", "application/pdf", content.length,
+                new BigDecimal("0.01"), "a".repeat(64), 1, content);
+        String storedKey = "2026/12/11111111-1111-1111-1111-111111111111.pdf";
+
+        when(f.examService().findExaminationOrThrow("exam-1")).thenReturn(exam);
+        when(f.validator().validate(file)).thenReturn(validated);
+        when(f.storage().store(any(String.class), any(byte[].class))).thenReturn(storedKey);
+        when(f.jobRepo().saveAndFlush(any(PdfImportJob.class))).thenThrow(new IllegalStateException("DB failure"));
+
+        assertThatThrownBy(() -> f.service().createImportJob(file, "exam-1", "History", "en", true))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("DB failure");
+        verify(f.storage()).deleteIfExists(storedKey);
     }
 
     @Test

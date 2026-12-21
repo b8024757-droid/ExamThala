@@ -41,7 +41,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -798,7 +797,6 @@ public class NotificationAndLearningService {
         int order = 1;
         for (ImportantLinkDto dto : links) {
             NotificationImportantLink link = new NotificationImportantLink();
-            link.setId(UUID.randomUUID().toString());
             link.setNotification(notification);
             link.setLinkOrder(order++);
             link.setLabel(queryHelper.trimRequired(dto.label(), "Link label"));
@@ -816,7 +814,6 @@ public class NotificationAndLearningService {
         int unitOrder = 1;
         for (SyllabusUnitDto dto : units) {
             SyllabusUnit unit = new SyllabusUnit();
-            unit.setId(UUID.randomUUID().toString());
             unit.setSyllabus(syllabus);
             unit.setUnitOrder(unitOrder++);
             unit.setUnitNumber(queryHelper.trimRequired(dto.unitNumber(), "Unit number"));
@@ -827,7 +824,6 @@ public class NotificationAndLearningService {
             int topicOrder = 1;
             for (String topicText : dto.topics()) {
                 SyllabusUnitTopic topic = new SyllabusUnitTopic();
-                topic.setId(UUID.randomUUID().toString());
                 topic.setUnit(unit);
                 topic.setTopicOrder(topicOrder++);
                 topic.setTopicText(queryHelper.trimRequired(topicText, "Topic"));
@@ -845,7 +841,6 @@ public class NotificationAndLearningService {
         int paperOrder = 1;
         for (ExamPatternPaperDto dto : papers) {
             ExamPatternPaper paper = new ExamPatternPaper();
-            paper.setId(UUID.randomUUID().toString());
             paper.setExamPattern(pattern);
             paper.setPaperOrder(paperOrder++);
             paper.setPaperName(queryHelper.trimRequired(dto.paperName(), "Paper name"));
@@ -889,7 +884,6 @@ public class NotificationAndLearningService {
         int order = 1;
         for (String text : highlights) {
             StudyResourceHighlight highlight = new StudyResourceHighlight();
-            highlight.setId(UUID.randomUUID().toString());
             highlight.setStudyResource(resource);
             highlight.setHighlightOrder(order++);
             highlight.setHighlightText(queryHelper.trimRequired(text, "Highlight"));

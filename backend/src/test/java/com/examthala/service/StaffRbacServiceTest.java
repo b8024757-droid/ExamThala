@@ -103,7 +103,7 @@ class StaffRbacServiceTest {
 
         when(userRepository.existsByEmailIgnoreCase("editor@examthala.example")).thenReturn(false);
         when(roleRepository.findByIdWithPermissions("r-editor")).thenReturn(Optional.of(editorRole));
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             u.setId("u-new");
             return u;

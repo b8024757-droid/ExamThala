@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -638,7 +637,6 @@ public class TaxonomyAndExamService {
         int order = 1;
         for (String label : stageLabels) {
             ExaminationSelectionStage stage = new ExaminationSelectionStage();
-            stage.setId(UUID.randomUUID().toString());
             stage.setExamination(exam);
             stage.setStageOrder(order++);
             stage.setStageLabel(queryHelper.trimRequired(label, "Selection stage"));

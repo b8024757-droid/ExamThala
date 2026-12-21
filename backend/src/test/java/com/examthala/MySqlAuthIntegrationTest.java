@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.examthala.entity.User;
 import com.examthala.exception.ConflictException;
+import com.examthala.repository.SecurityAuditEventRepository;
 import com.examthala.repository.UserRepository;
 import com.examthala.service.SuperAdminBootstrapService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -31,6 +33,9 @@ class MySqlAuthIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private SecurityAuditEventRepository securityAuditEventRepository;
+
     @Test
     void bootstrapRunsExactlyOnceAgainstMySqlAndPreventsDuplicates() {
         String email = "verify-bootstrap@examthala.example";
@@ -42,6 +47,13 @@ class MySqlAuthIntegrationTest {
         User created = bootstrapService.bootstrapInitialSuperAdmin("Bootstrap Verify", email, password);
         assertThat(created.getId()).isNotBlank();
         assertThat(userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(email)).isPresent();
+        var auditEvents = securityAuditEventRepository
+                .findByEventTypeOrderByCreatedAtDesc("SUPER_ADMIN_BOOTSTRAPPED", PageRequest.of(0, 5))
+                .getContent();
+        assertThat(auditEvents).isNotEmpty();
+        assertThat(auditEvents.getFirst().getActorUserId()).isEqualTo(created.getId());
+        assertThat(auditEvents.getFirst().getTargetUserId()).isEqualTo(created.getId());
+        assertThat(auditEvents.getFirst().getOutcome()).isEqualTo("SUCCESS");
 
         assertThatThrownBy(() -> bootstrapService.bootstrapInitialSuperAdmin("Second", "second@examthala.example", password))
                 .isInstanceOf(ConflictException.class);

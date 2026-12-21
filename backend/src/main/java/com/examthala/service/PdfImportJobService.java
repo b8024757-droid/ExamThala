@@ -138,12 +138,11 @@ public class PdfImportJobService {
         PdfUploadValidator.ValidatedPdf validated = uploadValidator.validate(file);
         AuthenticatedUser actor = queryHelper.currentActor();
 
-        String jobId = UUID.randomUUID().toString();
-        String storageKey = storageService.store(jobId, validated.content());
+        String storageRefId = UUID.randomUUID().toString();
+        String storageKey = storageService.store(storageRefId, validated.content());
 
         try {
             PdfImportJob job = new PdfImportJob();
-            job.setId(jobId);
             job.setExamination(exam);
             job.setSubject(cleanSubject);
             job.setLanguage(normLang);

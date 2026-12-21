@@ -164,7 +164,7 @@ public class AuthService {
         String familyId = UUID.randomUUID().toString();
         AuthSessionResult result = issueSession(user, userRoles, familyId, now, httpRequest);
 
-        securityAuditService.recordWithExplicitActor(
+        securityAuditService.recordWithExplicitActorInTransaction(
                 user.getId(), user.getEmail(), userRoles.getFirst().getRole().getCode(),
                 "LOGIN_SUCCESS", "user", user.getId(), user.getId(),
                 "SUCCESS", "Staff member signed in.", httpRequest);
@@ -244,7 +244,7 @@ public class AuthService {
         AuthTokenResponse response = buildAuthTokenResponse(user, userRoles);
         ResponseCookie cookie = refreshCookieService.buildRefreshCookie(newRawRefreshToken);
 
-        securityAuditService.recordWithExplicitActor(
+        securityAuditService.recordWithExplicitActorInTransaction(
                 user.getId(), user.getEmail(), userRoles.getFirst().getRole().getCode(),
                 "TOKEN_REFRESHED", "refresh_token", replacement.getId(), user.getId(),
                 "SUCCESS", "Refresh token rotated and new access token issued.", httpRequest);
@@ -262,7 +262,7 @@ public class AuthService {
                 Instant now = Instant.now();
                 refreshTokenRepository.revokeFamily(token.getFamilyId(), now, "logout");
                 User user = token.getUser();
-                securityAuditService.recordWithExplicitActor(
+                securityAuditService.recordWithExplicitActorInTransaction(
                         user.getId(), user.getEmail(), null,
                         "LOGOUT", "refresh_token", token.getId(), user.getId(),
                         "SUCCESS", "Staff member signed out and refresh token family revoked.", httpRequest);
@@ -317,7 +317,7 @@ public class AuthService {
 
         refreshTokenRepository.revokeAllForUser(user.getId(), now, "password_changed");
 
-        securityAuditService.recordForCurrentActor(
+        securityAuditService.recordForCurrentActorInTransaction(
                 "PASSWORD_CHANGED", "user", user.getId(), user.getId(),
                 "SUCCESS", "Password changed and all active sessions invalidated.", httpRequest);
 

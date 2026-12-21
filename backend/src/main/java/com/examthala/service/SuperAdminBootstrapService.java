@@ -94,7 +94,7 @@ public class SuperAdminBootstrapService {
         user.setStatusEnum(UserStatus.ACTIVE);
         user.setFailedLoginAttempts(0);
         user.setTokenVersion(0);
-        user = userRepository.save(user);
+        user = userRepository.saveAndFlush(user);
 
         UserRole userRole = new UserRole(user, superAdminRole, true);
         userRoleRepository.save(userRole);
@@ -103,7 +103,7 @@ public class SuperAdminBootstrapService {
         lock.setCompletedByUserId(user.getId());
         bootstrapLockRepository.save(lock);
 
-        securityAuditService.recordWithExplicitActor(
+        securityAuditService.recordWithExplicitActorInTransaction(
                 user.getId(), user.getEmail(), SUPER_ADMIN_ROLE_CODE,
                 "SUPER_ADMIN_BOOTSTRAPPED", "user", user.getId(), user.getId(),
                 "SUCCESS", "Initial Super Admin provisioned via explicit one-time bootstrap.", null);

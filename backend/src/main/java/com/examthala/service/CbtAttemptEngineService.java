@@ -270,6 +270,19 @@ public class CbtAttemptEngineService {
             throw new ConflictException("Published mock test version has no immutable question snapshots.");
         }
 
+        List<TestVersionSection> sortedSections = version.getSections().stream()
+                .sorted(Comparator.comparingInt(TestVersionSection::getSectionOrder))
+                .toList();
+        Set<String> validSectionIds = sortedSections.stream()
+                .map(TestVersionSection::getId)
+                .collect(Collectors.toSet());
+        for (TestVersionQuestionSnapshot snap : snapshots) {
+            if (snap.getSectionId() == null || snap.getSectionId().isBlank()
+                    || (!validSectionIds.isEmpty() && !validSectionIds.contains(snap.getSectionId()))) {
+                throw new ConflictException("Published mock test snapshot references an invalid or missing section.");
+            }
+        }
+
         String rawToken = tokenHashingService.generateOpaqueToken();
         String tokenHash = tokenHashingService.sha256Hex(rawToken);
 
@@ -288,9 +301,6 @@ public class CbtAttemptEngineService {
 
         // Order questions within each section, optionally shuffling within sections.
         Map<String, List<TestVersionQuestionSnapshot>> bySection = new LinkedHashMap<>();
-        List<TestVersionSection> sortedSections = version.getSections().stream()
-                .sorted(Comparator.comparingInt(TestVersionSection::getSectionOrder))
-                .toList();
         for (TestVersionSection sec : sortedSections) {
             bySection.put(sec.getId(), new ArrayList<>());
         }
@@ -319,6 +329,7 @@ public class CbtAttemptEngineService {
             orderRow.setId(UUID.randomUUID().toString());
             orderRow.setAttemptId(savedAttempt.getId());
             orderRow.setQuestionId(snap.getQuestionId());
+            orderRow.setSectionId(snap.getSectionId());
             orderRow.setQuestionOrder(i + 1);
             orderRows.add(orderRow);
 
