@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   BellRing,
-  BookOpenCheck,
   ChevronRight,
   Menu,
   Search,
@@ -12,6 +11,7 @@ import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
 import { publicContentApi } from '@/services/publicContentApi';
 import { formatPublicContactLine } from '@/services/platformPolicy';
 import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { BrandLogo } from '@/components/shared/BrandLogo';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { cn } from '@/utils/cn';
 
@@ -63,7 +63,7 @@ export function PublicLayout() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
+    <div className="et-public-theme flex min-h-screen flex-col bg-surface text-on-surface">
       {settings.maintenanceNoticeEnabled && settings.maintenanceNoticeText && (
         <div className="border-b border-warning/30 bg-warning-container px-4 py-2 text-center text-xs font-medium text-on-warning-container">
           {settings.maintenanceNoticeText}
@@ -104,9 +104,12 @@ export function PublicLayout() {
               className="flex min-w-0 items-center gap-2 sm:gap-2.5"
               aria-label={`${settings.siteName} home`}
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-xs">
-                <BookOpenCheck className="h-5 w-5" />
-              </div>
+              <BrandLogo
+                variant="symbol"
+                surface="auto"
+                alt=""
+                className="h-9 w-9 sm:h-10 sm:w-10"
+              />
               <div className="min-w-0 leading-tight">
                 <span className="block truncate font-headline text-base font-bold tracking-tight text-on-surface sm:text-lg">
                   {settings.siteName}
@@ -212,14 +215,18 @@ export function PublicLayout() {
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-on-primary">
-                  <BookOpenCheck className="h-4 w-4" />
-                </div>
-                <span className="font-headline text-lg font-bold text-on-surface">
-                  {settings.siteName}
-                </span>
-              </div>
+              <Link
+                to="/"
+                aria-label={`${settings.siteName} home`}
+                className="inline-flex w-fit"
+              >
+                <BrandLogo
+                  variant="full"
+                  surface="auto"
+                  alt={settings.siteName}
+                  className="h-24 w-auto"
+                />
+              </Link>
               <p className="text-sm text-on-surface-variant leading-relaxed">
                 {settings.tagline}
               </p>

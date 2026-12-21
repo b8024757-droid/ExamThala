@@ -120,6 +120,22 @@
   --et-chart-5: #7FA39A;
 }
 
+/* Public Website Light-Mode Theme (Warm Sandal Beige) */
+:root:not(.dark) .et-public-theme {
+  --et-sandal-beige: #E9D8B8;
+  --et-surface: #E9D8B8;
+  --et-surface-canvas: #E9D8B8;
+  --et-surface-container-lowest: #FAF7F0;
+  --et-surface-container-low: #F2E7CF;
+  --et-surface-container: #DFCCA6;
+  --et-surface-container-high: #D5BF95;
+  --et-outline-variant: #C2AD87;
+}
+
+:root:not(.dark) body:has(.et-public-theme) {
+  background-color: #E9D8B8;
+}
+
 @theme inline {
   --color-warm-cream: var(--et-warm-cream);
   --color-soft-ivory: var(--et-soft-ivory);

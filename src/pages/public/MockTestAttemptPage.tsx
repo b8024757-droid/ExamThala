@@ -488,40 +488,46 @@ export default function MockTestAttemptPage() {
 
   if (!attemptId || !attemptToken) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
-        <EmptyState
-          title="Attempt session credential not found"
-          description="Anonymous CBT attempts are scoped to this browser tab's session storage. Please start a fresh attempt from the Mock Test Instructions page."
-          action={
-            <Link to={`/mock-tests/${slug}`}>
-              <Button>Go to Mock Test Instructions</Button>
-            </Link>
-          }
-        />
+      <div className="et-public-theme min-h-screen bg-surface text-on-surface">
+        <div className="mx-auto max-w-2xl px-4 py-16">
+          <EmptyState
+            title="Attempt session credential not found"
+            description="Anonymous CBT attempts are scoped to this browser tab's session storage. Please start a fresh attempt from the Mock Test Instructions page."
+            action={
+              <Link to={`/mock-tests/${slug}`}>
+                <Button>Go to Mock Test Instructions</Button>
+              </Link>
+            }
+          />
+        </div>
       </div>
     );
   }
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
-        <LoadingState message="Resuming your CBT attempt from server..." />
+      <div className="et-public-theme min-h-screen bg-surface text-on-surface">
+        <div className="mx-auto max-w-2xl px-4 py-16">
+          <LoadingState message="Resuming your CBT attempt from server..." />
+        </div>
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 space-y-4">
-        <ErrorState
-          error={loadError}
-          title="Unable to load CBT attempt"
-          onRetry={() => void loadAttempt()}
-        />
-        <div className="text-center">
-          <Link to={`/mock-tests/${slug}`}>
-            <Button variant="outline">Back to Instructions</Button>
-          </Link>
+      <div className="et-public-theme min-h-screen bg-surface text-on-surface">
+        <div className="mx-auto max-w-2xl px-4 py-16 space-y-4">
+          <ErrorState
+            error={loadError}
+            title="Unable to load CBT attempt"
+            onRetry={() => void loadAttempt()}
+          />
+          <div className="text-center">
+            <Link to={`/mock-tests/${slug}`}>
+              <Button variant="outline">Back to Instructions</Button>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -529,16 +535,18 @@ export default function MockTestAttemptPage() {
 
   if (!attempt || !test || questions.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
-        <EmptyState
-          title="No active mock test attempt found"
-          description="Please start from the Mock Test Instructions page to initialize a fresh session."
-          action={
-            <Link to={`/mock-tests/${slug}`}>
-              <Button>Go to Mock Test Instructions</Button>
-            </Link>
-          }
-        />
+      <div className="et-public-theme min-h-screen bg-surface text-on-surface">
+        <div className="mx-auto max-w-2xl px-4 py-16">
+          <EmptyState
+            title="No active mock test attempt found"
+            description="Please start from the Mock Test Instructions page to initialize a fresh session."
+            action={
+              <Link to={`/mock-tests/${slug}`}>
+                <Button>Go to Mock Test Instructions</Button>
+              </Link>
+            }
+          />
+        </div>
       </div>
     );
   }
@@ -594,7 +602,7 @@ export default function MockTestAttemptPage() {
   const hasSyncErrors = syncState.failedQuestionIds.length > 0;
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
+    <div className="et-public-theme flex min-h-screen flex-col bg-surface text-on-surface">
       {/* Distraction-free Examination Top Bar (NO site nav, NO ads) */}
       <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-container-lowest">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">

@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
-  BookOpenCheck,
   CheckCircle2,
   KeyRound,
   Loader2,
@@ -21,6 +20,7 @@ import { acceptInvitationSchema, adminLoginSchema } from '@/schemas/validation';
 import { getFirstAccessibleAdminRoute } from '@/utils/rbac';
 import { Button } from '@/components/ui/Button';
 import { FieldLabel, Input } from '@/components/ui/Input';
+import { BrandLogo } from '@/components/shared/BrandLogo';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 
 type LoginValues = z.infer<typeof adminLoginSchema>;
@@ -167,13 +167,15 @@ export default function AdminLoginPage() {
   return (
     <div className="grid min-h-screen bg-surface text-on-surface lg:grid-cols-12">
       <div className="hidden flex-col justify-between bg-deep-forest p-10 text-soft-ivory lg:col-span-6 lg:flex dark:bg-midnight-green">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-soft-ivory text-deep-forest">
-            <BookOpenCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="font-headline text-xl font-bold">ExamThala</div>
-            <div className="text-xs text-sage-green">Internal Editorial &amp; CBT Console</div>
+        <div className="flex flex-col items-start gap-2.5">
+          <BrandLogo
+            variant="full"
+            surface="on-dark"
+            alt="ExamThala"
+            className="h-24 w-auto"
+          />
+          <div className="text-xs font-medium text-sage-green">
+            Internal Editorial &amp; CBT Console
           </div>
         </div>
 
@@ -204,6 +206,14 @@ export default function AdminLoginPage() {
 
         <div className="mx-auto w-full max-w-md space-y-6">
           <div className="space-y-3">
+            <div className="lg:hidden">
+              <BrandLogo
+                variant="full"
+                surface="auto"
+                alt="ExamThala"
+                className="h-20 w-auto"
+              />
+            </div>
             <div className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary-container/50 px-3 py-1.5 text-xs font-medium text-on-primary-container">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               <span>Authenticated Spring Boot Admin Access</span>

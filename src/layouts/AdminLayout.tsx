@@ -37,6 +37,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { BrandLogo } from '@/components/shared/BrandLogo';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
 import { ChangePasswordDialog } from '@/components/admin/ChangePasswordDialog';
@@ -210,9 +211,12 @@ export function AdminLayout() {
     <div className="flex h-full flex-col border-r border-outline-variant bg-surface-container-lowest">
       <div className="flex h-16 items-center justify-between border-b border-outline-variant px-4">
         <Link to="/admin" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
-            E
-          </div>
+          <BrandLogo
+            variant="symbol"
+            surface="auto"
+            alt={collapsed && !isMobile ? 'ExamThala' : ''}
+            className="h-9 w-9 shrink-0"
+          />
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
               <div className="truncate font-headline text-sm font-bold text-on-surface">
