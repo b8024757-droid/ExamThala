@@ -5,6 +5,10 @@ import { AlertCircle, CheckCircle2, Mail, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
 import { platformApi } from '@/services/platformApi';
+import {
+  isPlaceholderContactEmail,
+  isUnconfirmedDefaultLocation,
+} from '@/services/platformPolicy';
 import { ApiError, formatApiErrorMessage } from '@/services/apiClient';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { contactFormSchema } from '@/schemas/validation';
@@ -20,6 +24,18 @@ type ContactValues = z.infer<typeof contactFormSchema>;
 export default function ContactPage() {
   usePageSeo({ pageId: 'contact' });
   const { settings } = usePublicBootstrap();
+  const supportEmail = isPlaceholderContactEmail(settings?.supportEmail)
+    ? ''
+    : (settings?.supportEmail || '').trim();
+  const editorialDeskEmail = isPlaceholderContactEmail(settings?.editorialDeskEmail)
+    ? ''
+    : (settings?.editorialDeskEmail || '').trim();
+  const cityLocation = isUnconfirmedDefaultLocation(settings?.cityLocation)
+    ? ''
+    : (settings?.cityLocation || '').trim();
+  const hasDirectContactDetails = Boolean(
+    supportEmail || editorialDeskEmail || cityLocation
+  );
   const [receipt, setReceipt] = useState<ContactEnquirySubmittedResponse | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState('');
@@ -230,23 +246,46 @@ export default function ContactPage() {
                 <Mail className="h-4 w-4 shrink-0 text-primary mt-0.5" />
                 <div>
                   <div className="font-semibold text-on-surface">Support Desk</div>
-                  <div>{settings?.supportEmail || 'Not configured'}</div>
+                  {supportEmail ? (
+                    <a
+                      href={`mailto:${supportEmail}`}
+                      className="break-all text-primary hover:underline"
+                    >
+                      {supportEmail}
+                    </a>
+                  ) : (
+                    <div>Not configured</div>
+                  )}
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <Mail className="h-4 w-4 shrink-0 text-primary mt-0.5" />
                 <div>
                   <div className="font-semibold text-on-surface">Editorial Review</div>
-                  <div>{settings?.editorialDeskEmail || 'Not configured'}</div>
+                  {editorialDeskEmail ? (
+                    <a
+                      href={`mailto:${editorialDeskEmail}`}
+                      className="break-all text-primary hover:underline"
+                    >
+                      {editorialDeskEmail}
+                    </a>
+                  ) : (
+                    <div>Not configured</div>
+                  )}
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 shrink-0 text-primary mt-0.5" />
                 <div>
                   <div className="font-semibold text-on-surface">Location</div>
-                  <div>{settings?.cityLocation || 'Not configured'}</div>
+                  <div>{cityLocation || 'Not configured'}</div>
                 </div>
               </div>
+              {!hasDirectContactDetails && (
+                <p className="rounded-lg border border-outline-variant/70 bg-surface-container-low p-3 text-[11px] leading-relaxed text-on-surface-variant">
+                  Direct email and location details have not been configured yet. Use the enquiry form on this page to reach the team.
+                </p>
+              )}
             </CardContent>
           </Card>
         </aside>

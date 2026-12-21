@@ -7,12 +7,17 @@ import { createApiClient, ApiError } from '../src/services/apiClient.ts';
 import { createPlatformApi } from '../src/services/platformApi.ts';
 import {
   formatFileSize,
+  formatPublicContactLine,
   isAdRouteProhibited,
   isMandatoryNoindexPath,
+  isPlaceholderContactEmail,
+  isUnconfirmedDefaultLocation,
   redactAuditSummary,
   resolveRenderableAdPlacement,
   resolveRobotsPolicy,
   sanitizeDownloadFilename,
+  sanitizePublicWebsiteSettings,
+  stripPlaceholderContactFromSeoText,
   validateStudyResourcePdfFile,
 } from '../src/services/platformPolicy.ts';
 import {
@@ -363,3 +368,79 @@ describe('Phase 7D — Complete mock-data removal & all admin routes integrated'
     assert.equal(robotsHeader?.value, 'noindex, nofollow');
   });
 });
+
+describe('Public contact details — unconfigured placeholder sanitization', () => {
+  it('treats reserved placeholder email domains and blanks as unconfigured', () => {
+    assert.equal(isPlaceholderContactEmail(''), true);
+    assert.equal(isPlaceholderContactEmail('   '), true);
+    assert.equal(isPlaceholderContactEmail('editorial@examthala.example'), true);
+    assert.equal(isPlaceholderContactEmail('content-review@examthala.example'), true);
+    assert.equal(isPlaceholderContactEmail('help@example.com'), true);
+    assert.equal(isPlaceholderContactEmail('help@sub.example.org'), true);
+    assert.equal(isPlaceholderContactEmail('desk@example.net'), true);
+    assert.equal(isPlaceholderContactEmail('not-an-email'), true);
+    assert.equal(isPlaceholderContactEmail('support@realportal.in'), false);
+    assert.equal(isPlaceholderContactEmail('desk@examthala.org'), false);
+  });
+
+  it('treats unconfirmed default locations and blanks as unconfigured', () => {
+    assert.equal(isUnconfirmedDefaultLocation(''), true);
+    assert.equal(isUnconfirmedDefaultLocation('Chennai, Tamil Nadu'), true);
+    assert.equal(isUnconfirmedDefaultLocation('  chennai,   tamil nadu '), true);
+    assert.equal(isUnconfirmedDefaultLocation('Tamil Nadu, India'), true);
+    assert.equal(isUnconfirmedDefaultLocation('Madurai, Tamil Nadu, India'), false);
+    assert.equal(isUnconfirmedDefaultLocation('Adyar, Chennai, Tamil Nadu'), false);
+  });
+
+  it('sanitizes public website settings without altering branding or genuine contact values', () => {
+    const seeded = sanitizePublicWebsiteSettings({
+      siteName: 'ExamThala',
+      tagline: 'Clear roadmaps',
+      supportEmail: 'editorial@examthala.example',
+      editorialDeskEmail: 'content-review@examthala.example',
+      cityLocation: 'Chennai, Tamil Nadu',
+    });
+    assert.equal(seeded.siteName, 'ExamThala');
+    assert.equal(seeded.tagline, 'Clear roadmaps');
+    assert.equal(seeded.supportEmail, '');
+    assert.equal(seeded.editorialDeskEmail, '');
+    assert.equal(seeded.cityLocation, '');
+
+    const configured = sanitizePublicWebsiteSettings({
+      siteName: 'ExamThala',
+      tagline: 'Clear roadmaps',
+      supportEmail: 'support@realportal.in',
+      editorialDeskEmail: 'editorial@realportal.in',
+      cityLocation: 'Coimbatore, Tamil Nadu',
+    });
+    assert.equal(configured.supportEmail, 'support@realportal.in');
+    assert.equal(configured.editorialDeskEmail, 'editorial@realportal.in');
+    assert.equal(configured.cityLocation, 'Coimbatore, Tamil Nadu');
+  });
+
+  it('formats footer contact line without dangling separators or fabricated defaults', () => {
+    assert.equal(formatPublicContactLine('Chennai, Tamil Nadu', 'editorial@examthala.example'), null);
+    assert.equal(formatPublicContactLine('Coimbatore, Tamil Nadu', 'editorial@examthala.example'), 'Coimbatore, Tamil Nadu');
+    assert.equal(formatPublicContactLine('Chennai, Tamil Nadu', 'support@realportal.in'), 'support@realportal.in');
+    assert.equal(
+      formatPublicContactLine('Coimbatore, Tamil Nadu', 'support@realportal.in'),
+      'Coimbatore, Tamil Nadu • support@realportal.in'
+    );
+  });
+
+  it('strips accidental placeholder emails from SEO metadata text while keeping branding intact', () => {
+    assert.equal(
+      stripPlaceholderContactFromSeoText('Contact ExamThala — editorial@examthala.example'),
+      'Contact ExamThala'
+    );
+    assert.equal(
+      stripPlaceholderContactFromSeoText('ExamThala — Government Exam Preparation'),
+      'ExamThala — Government Exam Preparation'
+    );
+    assert.equal(
+      stripPlaceholderContactFromSeoText('Reach us at support@realportal.in'),
+      'Reach us at support@realportal.in'
+    );
+  });
+});
+

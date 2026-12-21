@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   Eye,
   Inbox,
   Mail,
@@ -9,6 +10,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { platformApi } from '@/services/platformApi';
+import {
+  isPlaceholderContactEmail,
+  isUnconfirmedDefaultLocation,
+} from '@/services/platformPolicy';
 import { formatApiErrorMessage } from '@/services/apiClient';
 import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -75,14 +80,38 @@ export default function WebsiteSettingsPage() {
     text: string;
   } | null>(null);
 
+  const supportEmailUnconfigured = Boolean(
+    serverSettings && isPlaceholderContactEmail(serverSettings.supportEmail)
+  );
+  const editorialEmailUnconfigured = Boolean(
+    serverSettings && isPlaceholderContactEmail(serverSettings.editorialDeskEmail)
+  );
+  const locationUnconfigured = Boolean(
+    serverSettings && isUnconfirmedDefaultLocation(serverSettings.cityLocation)
+  );
+  const hasUnconfiguredContactDetails =
+    supportEmailUnconfigured || editorialEmailUnconfigured || locationUnconfigured;
+
   useEffect(() => {
     if (!serverSettings) return;
     setSiteName(serverSettings.siteName || 'ExamThala');
     setTagline(serverSettings.tagline || '');
     setTamilTagline(serverSettings.tamilTagline || '');
-    setSupportEmail(serverSettings.supportEmail || '');
-    setEditorialDeskEmail(serverSettings.editorialDeskEmail || '');
-    setCityLocation(serverSettings.cityLocation || '');
+    setSupportEmail(
+      isPlaceholderContactEmail(serverSettings.supportEmail)
+        ? ''
+        : serverSettings.supportEmail || ''
+    );
+    setEditorialDeskEmail(
+      isPlaceholderContactEmail(serverSettings.editorialDeskEmail)
+        ? ''
+        : serverSettings.editorialDeskEmail || ''
+    );
+    setCityLocation(
+      isUnconfirmedDefaultLocation(serverSettings.cityLocation)
+        ? ''
+        : serverSettings.cityLocation || ''
+    );
     const t = serverSettings.defaultTheme;
     setDefaultTheme(t === 'dark' || t === 'system' ? t : 'light');
     setShowLatestNotificationStrip(Boolean(serverSettings.showLatestNotificationStrip));
@@ -95,17 +124,71 @@ export default function WebsiteSettingsPage() {
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingSettings || !canManageSettings) return;
-    setSavingSettings(true);
+
+    const trimmedSupport = supportEmail.trim();
+    const trimmedEditorial = editorialDeskEmail.trim();
+    const trimmedLocation = cityLocation.trim();
+
     setFormError(null);
     setSettingsFeedback(null);
+
+    if (trimmedSupport && isPlaceholderContactEmail(trimmedSupport)) {
+      setSettingsFeedback({
+        kind: 'error',
+        text: 'Please enter a genuine support email address (placeholder domains such as .example are not displayed publicly).',
+      });
+      return;
+    }
+    if (trimmedEditorial && isPlaceholderContactEmail(trimmedEditorial)) {
+      setSettingsFeedback({
+        kind: 'error',
+        text: 'Please enter a genuine editorial desk email address (placeholder domains such as .example are not displayed publicly).',
+      });
+      return;
+    }
+    if (!trimmedSupport && !supportEmailUnconfigured) {
+      setSettingsFeedback({
+        kind: 'error',
+        text: 'Support email cannot be left blank once configured. Enter a valid email address.',
+      });
+      return;
+    }
+    if (!trimmedEditorial && !editorialEmailUnconfigured) {
+      setSettingsFeedback({
+        kind: 'error',
+        text: 'Editorial desk email cannot be left blank once configured. Enter a valid email address.',
+      });
+      return;
+    }
+    if (!trimmedLocation && !locationUnconfigured) {
+      setSettingsFeedback({
+        kind: 'error',
+        text: 'Editorial location cannot be left blank once configured. Enter a location.',
+      });
+      return;
+    }
+
+    // Preserve existing DB-required sentinel values only when the admin leaves an
+    // unconfigured field blank while updating unrelated website settings.
+    const payloadSupportEmail = trimmedSupport || serverSettings?.supportEmail || '';
+    const payloadEditorialEmail =
+      trimmedEditorial || serverSettings?.editorialDeskEmail || '';
+    const payloadLocation = trimmedLocation || serverSettings?.cityLocation || '';
+
+    const stillUnconfigured =
+      isPlaceholderContactEmail(payloadSupportEmail) ||
+      isPlaceholderContactEmail(payloadEditorialEmail) ||
+      isUnconfirmedDefaultLocation(payloadLocation);
+
+    setSavingSettings(true);
     try {
       await platformApi.updateAdminSettings({
         siteName: siteName.trim() || 'ExamThala',
         tagline: tagline.trim(),
         tamilTagline: tamilTagline.trim(),
-        supportEmail: supportEmail.trim(),
-        editorialDeskEmail: editorialDeskEmail.trim(),
-        cityLocation: cityLocation.trim(),
+        supportEmail: payloadSupportEmail,
+        editorialDeskEmail: payloadEditorialEmail,
+        cityLocation: payloadLocation,
         defaultTheme,
         showLatestNotificationStrip,
         showDailyPracticeWidget,
@@ -115,7 +198,9 @@ export default function WebsiteSettingsPage() {
       });
       setSettingsFeedback({
         kind: 'success',
-        text: 'Website settings saved and refreshed across public configuration. Existing visitors keep their personal theme choice.',
+        text: stillUnconfigured
+          ? 'Website settings saved. Unconfigured contact or location fields remain hidden from the public website until replaced with genuine details.'
+          : 'Website settings saved and refreshed across public configuration. Existing visitors keep their personal theme choice.',
       });
       toast.success('Website settings saved to backend.');
       reloadSettings();
@@ -346,6 +431,18 @@ export default function WebsiteSettingsPage() {
                   <CardTitle className="text-base">Portal Identity &amp; Support</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {hasUnconfiguredContactDetails && (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning-container/40 p-3 text-xs text-on-surface"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                      <span>
+                        One or more contact or location fields still hold unconfigured default values and are hidden from the public website. Enter your genuine details below to publish them. You may leave them blank while updating other settings.
+                      </span>
+                    </div>
+                  )}
+
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <FieldLabel htmlFor="ws-name">Site Name</FieldLabel>
@@ -361,11 +458,17 @@ export default function WebsiteSettingsPage() {
                       <FieldLabel htmlFor="ws-city">Editorial Location</FieldLabel>
                       <Input
                         id="ws-city"
-                        required
+                        required={!locationUnconfigured}
                         maxLength={160}
+                        placeholder="Not configured — enter city, state or region"
                         value={cityLocation}
                         onChange={(e) => setCityLocation(e.target.value)}
                       />
+                      {locationUnconfigured && (
+                        <p className="mt-1 text-[11px] text-on-surface-variant">
+                          Unconfigured default is hidden publicly until you enter a confirmed location (e.g., district/area, city, or country).
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -398,22 +501,34 @@ export default function WebsiteSettingsPage() {
                       <Input
                         id="ws-sup"
                         type="email"
-                        required
+                        required={!supportEmailUnconfigured}
                         maxLength={190}
+                        placeholder="Not configured — enter support email"
                         value={supportEmail}
                         onChange={(e) => setSupportEmail(e.target.value)}
                       />
+                      {supportEmailUnconfigured && (
+                        <p className="mt-1 text-[11px] text-on-surface-variant">
+                          Hidden publicly until replaced with a genuine email.
+                        </p>
+                      )}
                     </div>
                     <div>
                       <FieldLabel htmlFor="ws-ed">Editorial Desk Email</FieldLabel>
                       <Input
                         id="ws-ed"
                         type="email"
-                        required
+                        required={!editorialEmailUnconfigured}
                         maxLength={190}
+                        placeholder="Not configured — enter editorial email"
                         value={editorialDeskEmail}
                         onChange={(e) => setEditorialDeskEmail(e.target.value)}
                       />
+                      {editorialEmailUnconfigured && (
+                        <p className="mt-1 text-[11px] text-on-surface-variant">
+                          Hidden publicly until replaced with a genuine email.
+                        </p>
+                      )}
                     </div>
                     <div>
                       <FieldLabel htmlFor="ws-theme">Default Theme (New Visitors)</FieldLabel>

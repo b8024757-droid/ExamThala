@@ -266,3 +266,109 @@ export function redactAuditSummary(raw?: string | null): string {
     '$1=[REDACTED]'
   );
 }
+
+const RESERVED_PLACEHOLDER_DOMAINS = new Set([
+  'example',
+  'example.com',
+  'example.org',
+  'example.net',
+  'invalid',
+  'localhost',
+  'test',
+]);
+
+const UNCONFIRMED_DEFAULT_LOCATIONS = new Set([
+  'chennai, tamil nadu',
+  'tamil nadu, india',
+]);
+
+/**
+ * Returns true when an email address is empty or uses a reserved placeholder domain
+ * (such as RFC 2606 `.example`, `example.com`, `example.org`, `example.net`).
+ */
+export function isPlaceholderContactEmail(rawEmail?: string | null): boolean {
+  const value = (rawEmail || '').trim().toLowerCase();
+  if (!value) return true;
+  const atIndex = value.lastIndexOf('@');
+  if (atIndex <= 0 || atIndex === value.length - 1) return true;
+  const domain = value.slice(atIndex + 1).replace(/\.+$/, '');
+  if (!domain) return true;
+  for (const reserved of RESERVED_PLACEHOLDER_DOMAINS) {
+    if (domain === reserved || domain.endsWith(`.${reserved}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns true when a business location string is empty or matches the unconfirmed
+ * seeded default values shipped before an administrator configures a real location.
+ */
+export function isUnconfirmedDefaultLocation(rawLocation?: string | null): boolean {
+  const normalized = (rawLocation || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!normalized) return true;
+  return UNCONFIRMED_DEFAULT_LOCATIONS.has(normalized);
+}
+
+/**
+ * Sanitizes website settings for public rendering so placeholder `.example` emails
+ * and unconfirmed default locations are treated as unconfigured (empty strings).
+ */
+export function sanitizePublicWebsiteSettings<
+  T extends {
+    supportEmail: string;
+    editorialDeskEmail: string;
+    cityLocation: string;
+  },
+>(settings: T): T {
+  return {
+    ...settings,
+    supportEmail: isPlaceholderContactEmail(settings.supportEmail)
+      ? ''
+      : settings.supportEmail.trim(),
+    editorialDeskEmail: isPlaceholderContactEmail(settings.editorialDeskEmail)
+      ? ''
+      : settings.editorialDeskEmail.trim(),
+    cityLocation: isUnconfirmedDefaultLocation(settings.cityLocation)
+      ? ''
+      : settings.cityLocation.trim(),
+  };
+}
+
+/**
+ * Formats the public footer contact summary without dangling separators or fabricated values.
+ * Returns null when neither location nor support email is genuinely configured.
+ */
+export function formatPublicContactLine(
+  cityLocation?: string | null,
+  supportEmail?: string | null
+): string | null {
+  const loc = isUnconfirmedDefaultLocation(cityLocation)
+    ? ''
+    : (cityLocation || '').trim();
+  const email = isPlaceholderContactEmail(supportEmail)
+    ? ''
+    : (supportEmail || '').trim();
+  if (loc && email) return `${loc} • ${email}`;
+  if (loc) return loc;
+  if (email) return email;
+  return null;
+}
+
+const PLACEHOLDER_EMAIL_INLINE_PATTERN =
+  /[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)*(?:example|example\.com|example\.org|example\.net|invalid|localhost|test)\b/gi;
+
+/**
+ * Removes accidental reserved placeholder email addresses from SEO metadata strings
+ * while preserving genuine website branding and copy.
+ */
+export function stripPlaceholderContactFromSeoText(raw?: string | null): string {
+  if (!raw) return '';
+  return raw
+    .replace(PLACEHOLDER_EMAIL_INLINE_PATTERN, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s*([|•\-–—:,;])\s*$/g, '')
+    .trim();
+}
+

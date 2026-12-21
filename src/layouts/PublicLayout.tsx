@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
 import { publicContentApi } from '@/services/publicContentApi';
+import { formatPublicContactLine } from '@/services/platformPolicy';
 import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { cn } from '@/utils/cn';
@@ -29,7 +30,7 @@ const FALLBACK_SHELL_SETTINGS = {
   tamilTagline: 'தமிழ்நாடு மற்றும் மத்திய அரசுப் போட்டித் தேர்வுகளுக்கான தளம்',
   supportEmail: '',
   editorialDeskEmail: '',
-  cityLocation: 'Tamil Nadu, India',
+  cityLocation: '',
   showLatestNotificationStrip: true,
   maintenanceNoticeEnabled: false,
   maintenanceNoticeText: null as string | null,
@@ -42,6 +43,10 @@ export function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const settings = serverSettings ?? FALLBACK_SHELL_SETTINGS;
+  const footerContactLine = formatPublicContactLine(
+    settings.cityLocation,
+    settings.supportEmail
+  );
   const { data: latestNotifPage } = useAsyncResource(
     (signal) => publicContentApi.getNotifications({ size: 1 }, { signal }),
     [],
@@ -221,11 +226,11 @@ export function PublicLayout() {
               <p className="font-tamil text-xs text-primary font-medium">
                 {settings.tamilTagline}
               </p>
-              <p className="text-xs text-outline break-words">
-                {settings.supportEmail
-                  ? `${settings.cityLocation} • ${settings.supportEmail}`
-                  : settings.cityLocation}
-              </p>
+              {footerContactLine && (
+                <p className="text-xs text-outline break-words">
+                  {footerContactLine}
+                </p>
+              )}
             </div>
 
             <div>

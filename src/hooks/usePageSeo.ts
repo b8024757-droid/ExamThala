@@ -2,7 +2,10 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { usePublicBootstrap } from '@/contexts/PublicBootstrapContext';
 import { PUBLIC_ROUTES } from '@/routes/routeRegistry';
-import { resolveRobotsPolicy } from '@/services/platformPolicy';
+import {
+  resolveRobotsPolicy,
+  stripPlaceholderContactFromSeoText,
+} from '@/services/platformPolicy';
 
 interface PageSeoOptions {
   pageId?: string;
@@ -48,16 +51,32 @@ export function usePageSeo(options: PageSeoOptions = {}) {
       : seoMetadata.find((item) => item.canonicalPath === pathname);
 
     const siteName = settings?.siteName || 'ExamThala';
+    const fallbackTitle = routeMeta
+      ? `${routeMeta.label} | ${siteName}`
+      : `${siteName} — Competitive Exam Preparation`;
+    const fallbackDescription =
+      'Prepare for Indian government examinations with verified notifications, syllabus guides, and mock tests.';
+
     const resolvedTitle =
-      options.title ||
-      seoRecord?.metaTitle ||
-      (routeMeta ? `${routeMeta.label} | ${siteName}` : `${siteName} — Competitive Exam Preparation`);
+      stripPlaceholderContactFromSeoText(
+        options.title || seoRecord?.metaTitle || fallbackTitle
+      ) || fallbackTitle;
 
     const resolvedDescription =
-      options.description ||
-      seoRecord?.metaDescription ||
-      settings?.tagline ||
-      'Prepare for Indian government examinations with verified notifications, syllabus guides, and mock tests.';
+      stripPlaceholderContactFromSeoText(
+        options.description ||
+          seoRecord?.metaDescription ||
+          settings?.tagline ||
+          fallbackDescription
+      ) || fallbackDescription;
+
+    const resolvedOgTitle =
+      stripPlaceholderContactFromSeoText(seoRecord?.ogTitle || resolvedTitle) ||
+      resolvedTitle;
+    const resolvedOgDescription =
+      stripPlaceholderContactFromSeoText(
+        seoRecord?.ogDescription || resolvedDescription
+      ) || resolvedDescription;
 
     const robots = resolveRobotsPolicy({
       pathname,
@@ -70,18 +89,10 @@ export function usePageSeo(options: PageSeoOptions = {}) {
     document.title = resolvedTitle;
     upsertMeta('name', 'description', resolvedDescription);
     upsertMeta('name', 'robots', robots.directive);
-    upsertMeta('property', 'og:title', seoRecord?.ogTitle || resolvedTitle);
-    upsertMeta(
-      'property',
-      'og:description',
-      seoRecord?.ogDescription || resolvedDescription
-    );
-    upsertMeta('name', 'twitter:title', seoRecord?.ogTitle || resolvedTitle);
-    upsertMeta(
-      'name',
-      'twitter:description',
-      seoRecord?.ogDescription || resolvedDescription
-    );
+    upsertMeta('property', 'og:title', resolvedOgTitle);
+    upsertMeta('property', 'og:description', resolvedOgDescription);
+    upsertMeta('name', 'twitter:title', resolvedOgTitle);
+    upsertMeta('name', 'twitter:description', resolvedOgDescription);
 
     const canonicalPath = options.canonicalPath || seoRecord?.canonicalPath || pathname;
     if (typeof window !== 'undefined') {

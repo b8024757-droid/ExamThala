@@ -6,6 +6,7 @@ import type {
   WebsiteSettingsResponse,
 } from '@/types/api';
 import { platformApi } from '@/services/platformApi';
+import { sanitizePublicWebsiteSettings } from '@/services/platformPolicy';
 import { ApiError } from '@/services/apiClient';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -75,7 +76,7 @@ export function PublicBootstrapProvider({ children }: { children: React.ReactNod
   const value = useMemo<PublicBootstrapContextValue>(
     () => ({
       status,
-      settings: data?.settings ?? null,
+      settings: data?.settings ? sanitizePublicWebsiteSettings(data.settings) : null,
       adConfig: data?.adConfig ?? null,
       seoMetadata: data?.seoMetadata ?? [],
       error,
